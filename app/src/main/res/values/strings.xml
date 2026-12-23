@@ -228,6 +228,52 @@
     <string name="calc_estimated_time">Tempo estimado</string>
     <string name="calc_topology_comparison">Comparativo visual de topologias (estimativa)</string>
 
+    <!-- History & Monitoring Sessions -->
+    <string name="nav_history">Histórico</string>
+    <string name="hist_title">Histórico de Monitoramento</string>
+    <string name="hist_active_session">Sessão Ativa</string>
+    <string name="hist_start_new">Iniciar Nova Sessão</string>
+    <string name="hist_stop_session">Encerrar Sessão</string>
+    <string name="hist_no_sessions">Nenhuma sessão registrada ainda.</string>
+    <string name="hist_delete_all">Apagar Todos os Dados</string>
+    <string name="hist_export">Exportar Relatório</string>
+    <string name="hist_session_name">Nome da Sessão</string>
+    <string name="hist_environment">Ambiente / Local</string>
+    <string name="hist_duration">Duração</string>
+    <string name="hist_background_mode">Monitoramento em segundo plano</string>
+    <string name="hist_background_desc">Continua registrando amostras Wi-Fi e Bluetooth com o app em segundo plano.</string>
+    <string name="hist_bg_monitoring">Monitoramento em segundo plano</string>
+    <string name="hist_anonymize">Anonimizar MACs ao exportar</string>
+    <string name="hist_anonymize_export">Anonimizar endereços MAC na exportação</string>
+    <string name="hist_export_csv">Exportar CSV</string>
+    <string name="hist_export_json">Exportar JSON</string>
+    <string name="hist_export_pdf">Exportar PDF</string>
+    <string name="hist_delete_confirm">Deseja realmente apagar todas as sessões e dados locais salvos?</string>
+    <string name="hist_delete_session">Excluir Sessão</string>
+    <string name="hist_new_session">Nova Sessão</string>
+    <string name="hist_session_details">Detalhes da Sessão</string>
+    <string name="hist_summary">Resumo da Sessão</string>
+    <string name="hist_wifi_samples">Amostras Wi-Fi</string>
+    <string name="hist_bt_samples">Amostras Bluetooth</string>
+    <string name="hist_wifi_aps">Pontos de Acesso Wi-Fi</string>
+    <string name="hist_bt_devices">Dispositivos Bluetooth</string>
+    <string name="hist_events">Eventos</string>
+    <string name="hist_channel_changes">Mudanças de canal</string>
+    <string name="hist_width_changes">Mudanças de largura</string>
+    <string name="hist_range_events">Eventos de alcance</string>
+    <string name="hist_entered_range">Entrou no alcance</string>
+    <string name="hist_left_range">Saiu do alcance</string>
+    <string name="hist_sampling_interval">Intervalo de coleta</string>
+    <string name="hist_interval">Intervalo</string>
+    <string name="confirm">Confirmar</string>
+    <string name="save">Salvar</string>
+    <string name="share">Compartilhar</string>
+    <string name="export">Exportar</string>
+    <string name="notif_channel_name">Monitoramento de Espectro</string>
+    <string name="notif_channel_desc">Notificação persistente durante monitoramento em segundo plano</string>
+    <string name="notif_monitoring_title">Spectrum Monitor ativo</string>
+    <string name="notif_monitoring_text">Coletando amostras Wi-Fi e Bluetooth localmente</string>
+
     <!-- Settings Dialog -->
     <string name="settings_language">Idioma</string>
     <string name="settings_lang_pt">Português</string>

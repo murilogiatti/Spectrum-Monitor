@@ -228,6 +228,52 @@
     <string name="calc_estimated_time">Estimated time</string>
     <string name="calc_topology_comparison">Visual topology comparison (estimate)</string>
 
+    <!-- History & Monitoring Sessions -->
+    <string name="nav_history">History</string>
+    <string name="hist_title">Monitoring History</string>
+    <string name="hist_active_session">Active Session</string>
+    <string name="hist_start_new">Start New Session</string>
+    <string name="hist_stop_session">Stop Session</string>
+    <string name="hist_no_sessions">No sessions recorded yet.</string>
+    <string name="hist_delete_all">Delete All Data</string>
+    <string name="hist_export">Export Report</string>
+    <string name="hist_session_name">Session Name</string>
+    <string name="hist_environment">Environment / Location</string>
+    <string name="hist_duration">Duration</string>
+    <string name="hist_background_mode">Background Monitoring</string>
+    <string name="hist_background_desc">Continues recording Wi-Fi and Bluetooth samples while the app is in the background.</string>
+    <string name="hist_bg_monitoring">Background Monitoring</string>
+    <string name="hist_anonymize">Anonymize MACs on export</string>
+    <string name="hist_anonymize_export">Anonymize MAC addresses on export</string>
+    <string name="hist_export_csv">Export CSV</string>
+    <string name="hist_export_json">Export JSON</string>
+    <string name="hist_export_pdf">Export PDF</string>
+    <string name="hist_delete_confirm">Are you sure you want to delete all saved sessions and local data?</string>
+    <string name="hist_delete_session">Delete Session</string>
+    <string name="hist_new_session">New Session</string>
+    <string name="hist_session_details">Session Details</string>
+    <string name="hist_summary">Session Summary</string>
+    <string name="hist_wifi_samples">Wi-Fi Samples</string>
+    <string name="hist_bt_samples">Bluetooth Samples</string>
+    <string name="hist_wifi_aps">Wi-Fi Access Points</string>
+    <string name="hist_bt_devices">Bluetooth Devices</string>
+    <string name="hist_events">Events</string>
+    <string name="hist_channel_changes">Channel Changes</string>
+    <string name="hist_width_changes">Width Changes</string>
+    <string name="hist_range_events">Range Events</string>
+    <string name="hist_entered_range">Entered range</string>
+    <string name="hist_left_range">Left range</string>
+    <string name="hist_sampling_interval">Sampling Interval</string>
+    <string name="hist_interval">Interval</string>
+    <string name="confirm">Confirm</string>
+    <string name="save">Save</string>
+    <string name="share">Share</string>
+    <string name="export">Export</string>
+    <string name="notif_channel_name">Spectrum Monitoring</string>
+    <string name="notif_channel_desc">Persistent notification during background monitoring</string>
+    <string name="notif_monitoring_title">Spectrum Monitor active</string>
+    <string name="notif_monitoring_text">Collecting Wi-Fi and Bluetooth samples locally</string>
+
     <!-- Settings Dialog -->
     <string name="settings_language">Language</string>
     <string name="settings_lang_pt">Português</string>
