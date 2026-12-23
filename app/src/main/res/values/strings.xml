@@ -240,6 +240,16 @@
     <string name="hist_session_name">Nome da Sessão</string>
     <string name="hist_environment">Ambiente / Local</string>
     <string name="hist_duration">Duração</string>
+    <string name="hist_new_session">Nova Sessão de Monitoramento</string>
+    <string name="hist_duration_min">Duração: %1$d min</string>
+    <string name="hist_bg_mode">Monitoramento em segundo plano (Foreground Service)</string>
+    <string name="hist_start_session">Iniciar Sessão</string>
+    <string name="hist_anonymize_mac">Anonimizar MACs no relatório</string>
+    <string name="hist_compare_sessions">Comparar Sessões</string>
+    <string name="hist_clear_all">Limpar Histórico</string>
+    <string name="hist_empty">Nenhuma sessão salva ainda. Inicie uma sessão de monitoramento para registrar redes e dispositivos ao longo do tempo.</string>
+    <string name="hist_clear_confirm">Tem certeza de que deseja apagar todas as sessões e dados armazenados?</string>
+    <string name="hist_range_events_note">Eventos de entrada/saída do alcance de recepção (sem inferência de localização).</string>
     <string name="hist_background_mode">Monitoramento em segundo plano</string>
     <string name="hist_background_desc">Continua registrando amostras Wi-Fi e Bluetooth com o app em segundo plano.</string>
     <string name="hist_bg_monitoring">Monitoramento em segundo plano</string>
@@ -250,7 +260,6 @@
     <string name="hist_export_pdf">Exportar PDF</string>
     <string name="hist_delete_confirm">Deseja realmente apagar todas as sessões e dados locais salvos?</string>
     <string name="hist_delete_session">Excluir Sessão</string>
-    <string name="hist_new_session">Nova Sessão</string>
     <string name="hist_session_details">Detalhes da Sessão</string>
     <string name="hist_summary">Resumo da Sessão</string>
     <string name="hist_wifi_samples">Amostras Wi-Fi</string>
@@ -269,10 +278,15 @@
     <string name="save">Salvar</string>
     <string name="share">Compartilhar</string>
     <string name="export">Exportar</string>
+    <string name="compare">Comparar</string>
+    <string name="clear">Limpar</string>
+    <string name="ok">OK</string>
     <string name="notif_channel_name">Monitoramento de Espectro</string>
     <string name="notif_channel_desc">Notificação persistente durante monitoramento em segundo plano</string>
     <string name="notif_monitoring_title">Spectrum Monitor ativo</string>
     <string name="notif_monitoring_text">Coletando amostras Wi-Fi e Bluetooth localmente</string>
+    <string name="service_notif_title">Monitoramento de Espectro Ativo</string>
+    <string name="service_notif_text">Registrando sinais Wi-Fi e Bluetooth em segundo plano</string>
 
     <!-- Settings Dialog -->
     <string name="settings_language">Idioma</string>

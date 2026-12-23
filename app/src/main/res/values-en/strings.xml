@@ -240,6 +240,16 @@
     <string name="hist_session_name">Session Name</string>
     <string name="hist_environment">Environment / Location</string>
     <string name="hist_duration">Duration</string>
+    <string name="hist_new_session">New Monitoring Session</string>
+    <string name="hist_duration_min">Duration: %1$d min</string>
+    <string name="hist_bg_mode">Background monitoring (Foreground Service)</string>
+    <string name="hist_start_session">Start Session</string>
+    <string name="hist_anonymize_mac">Anonymize MACs in report</string>
+    <string name="hist_compare_sessions">Compare Sessions</string>
+    <string name="hist_clear_all">Clear History</string>
+    <string name="hist_empty">No saved sessions yet. Start a monitoring session to record networks and devices over time.</string>
+    <string name="hist_clear_confirm">Are you sure you want to delete all sessions and stored data?</string>
+    <string name="hist_range_events_note">Events of entering/leaving reception range (no location inference).</string>
     <string name="hist_background_mode">Background Monitoring</string>
     <string name="hist_background_desc">Continues recording Wi-Fi and Bluetooth samples while the app is in the background.</string>
     <string name="hist_bg_monitoring">Background Monitoring</string>
@@ -250,7 +260,6 @@
     <string name="hist_export_pdf">Export PDF</string>
     <string name="hist_delete_confirm">Are you sure you want to delete all saved sessions and local data?</string>
     <string name="hist_delete_session">Delete Session</string>
-    <string name="hist_new_session">New Session</string>
     <string name="hist_session_details">Session Details</string>
     <string name="hist_summary">Session Summary</string>
     <string name="hist_wifi_samples">Wi-Fi Samples</string>
@@ -269,10 +278,15 @@
     <string name="save">Save</string>
     <string name="share">Share</string>
     <string name="export">Export</string>
+    <string name="compare">Compare</string>
+    <string name="clear">Clear</string>
+    <string name="ok">OK</string>
     <string name="notif_channel_name">Spectrum Monitoring</string>
     <string name="notif_channel_desc">Persistent notification during background monitoring</string>
     <string name="notif_monitoring_title">Spectrum Monitor active</string>
     <string name="notif_monitoring_text">Collecting Wi-Fi and Bluetooth samples locally</string>
+    <string name="service_notif_title">Spectrum Monitoring Active</string>
+    <string name="service_notif_text">Recording Wi-Fi and Bluetooth signals in the background</string>
 
     <!-- Settings Dialog -->
     <string name="settings_language">Language</string>
