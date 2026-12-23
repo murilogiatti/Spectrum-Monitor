@@ -264,6 +264,49 @@ class SpectrumAlgorithmsUnitTest {
         assertEquals(2.0, latency.jitterMs ?: 0.0, 0.1)
     }
 
+    @Test
+    fun `session analytics computes wifi bluetooth and event metrics accurately`() {
+        val analytics = com.example.data.repository.SessionAnalytics.compute(
+            wifiSnapshots = listOf(
+                com.example.data.repository.SessionAnalytics.WifiSnapshotInput("Office5G", "04:18:D6:00:00:01", "5 GHz", 36, -52, true, 1000L),
+                com.example.data.repository.SessionAnalytics.WifiSnapshotInput("Office5G", "04:18:D6:00:00:02", "5 GHz", 36, -68, true, 2000L),
+                com.example.data.repository.SessionAnalytics.WifiSnapshotInput("Guest24", "14:CC:20:00:00:03", "2,4 GHz", 6, -80, false, 3000L)
+            ),
+            bluetoothSnapshots = listOf(
+                com.example.data.repository.SessionAnalytics.BluetoothSnapshotInput("Headset", "AA:BB:CC:11:22:33", "Classic", -58, 1000L),
+                com.example.data.repository.SessionAnalytics.BluetoothSnapshotInput("Watch", "5A:11:22:33:44:55", "BLE", -72, 2000L)
+            ),
+            sessionEvents = listOf(
+                com.example.data.repository.SessionAnalytics.SessionEventInput("WIFI_CONNECTED", 1000L, "Conectado", "Connected"),
+                com.example.data.repository.SessionAnalytics.SessionEventInput("BT_NEW_DEVICE", 2000L, "Novo BT", "New BT"),
+                com.example.data.repository.SessionAnalytics.SessionEventInput("CHANNEL_CHANGE", 3000L, "Troca canal", "Channel change")
+            )
+        )
+
+        assertEquals(3, analytics.wifi.totalSnapshots)
+        assertEquals(3, analytics.wifi.uniqueBssids)
+        assertEquals(2, analytics.wifi.uniqueSsids)
+        assertEquals(-52, analytics.wifi.maxRssiDbm)
+        assertEquals(-80, analytics.wifi.minRssiDbm)
+        assertEquals("Office5G", analytics.wifi.strongestNetwork?.ssid)
+        assertEquals("Guest24", analytics.wifi.weakestNetwork?.ssid)
+        assertEquals(36, analytics.wifi.mostCongestedChannel)
+        assertEquals(2, analytics.wifi.mostCongestedChannelCount)
+        assertEquals(1, analytics.wifi.roamingCount)
+        assertTrue(analytics.wifi.stabilityScore in 0..100)
+
+        assertEquals(2, analytics.bluetooth.uniqueDevices)
+        assertEquals(1, analytics.bluetooth.classicCount)
+        assertEquals(1, analytics.bluetooth.bleCount)
+        assertEquals("Headset", analytics.bluetooth.strongestDevice?.name)
+
+        assertEquals(3, analytics.events.totalEvents)
+        assertEquals(1, analytics.events.wifiConnectedCount)
+        assertEquals(1, analytics.events.btNewDeviceCount)
+        assertEquals(1, analytics.events.channelChangeCount)
+        assertEquals(3000L, analytics.events.latestEvent?.timestampMs)
+    }
+
     private fun fakeWifi(
         bssid: String,
         freq: Int,
