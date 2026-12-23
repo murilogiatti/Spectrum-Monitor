@@ -1,25 +1,29 @@
 package com.example.data.repository
 
 import java.util.Locale
-import kotlin.math.pow
 import kotlin.math.roundToInt
-import kotlin.math.sqrt
 
 /**
- * Summary of a monitoring session exposed via [SessionAnalytics.session].
+ * Session metadata mirror exposed via [SessionAnalytics.session].
+ * Preserves all fields of MonitoringSessionEntity without duplicating the Room @Entity class.
  */
 data class SessionInfo(
     val id: Long = 0L,
     val name: String = "",
-    val tag: String = "",
+    val environmentTag: String = "",
+    val tag: String = environmentTag,
     val startTimeMs: Long = 0L,
-    val endTimeMs: Long = 0L,
+    val endTimeMs: Long? = null,
     val durationMs: Long = 0L,
+    val intervalSeconds: Int = 10,
+    val sampleIntervalSec: Int = intervalSeconds,
     val wifiCount: Int = 0,
     val btCount: Int = 0,
     val eventCount: Int = 0,
     val isActive: Boolean = false,
-    val isBackground: Boolean = false
+    val isBackground: Boolean = false,
+    val backgroundEnabled: Boolean = isBackground,
+    val notes: String = ""
 )
 
 /**
@@ -27,19 +31,20 @@ data class SessionInfo(
  */
 data class WifiApSummary(
     val bssid: String,
-    val ssid: String?,
-    val band: String?,
-    val channel: Int?,
-    val widthMhz: Int?,
-    val minRssi: Int,
-    val avgRssi: Double,
-    val maxRssi: Int,
+    val ssid: String,
+    val manufacturer: String?,
+    val band: String,
     val sampleCount: Int,
+    val minRssi: Int,
+    val maxRssi: Int,
+    val avgRssi: Int,
+    val channelsObserved: Set<Int>,
+    val widthsObserved: Set<Int>,
     val firstSeenMs: Long,
     val lastSeenMs: Long,
-    val channelsSeen: Set<Int>,
-    val widthsSeen: Set<Int>,
-    val isConnected: Boolean
+    val channel: Int? = channelsObserved.lastOrNull(),
+    val widthMhz: Int? = widthsObserved.lastOrNull(),
+    val isConnected: Boolean = false
 )
 
 /**
@@ -48,12 +53,13 @@ data class WifiApSummary(
 data class BtDeviceSummary(
     val address: String,
     val name: String?,
-    val category: String?,
-    val technology: String?,
-    val minRssi: Int,
-    val avgRssi: Double,
-    val maxRssi: Int,
+    val category: String,
+    val manufacturer: String?,
+    val technology: String,
     val sampleCount: Int,
+    val minRssi: Int?,
+    val maxRssi: Int?,
+    val avgRssi: Int?,
     val firstSeenMs: Long,
     val lastSeenMs: Long
 )
@@ -63,15 +69,17 @@ data class BtDeviceSummary(
  */
 data class RangeEvent(
     val timestampMs: Long,
+    val radioType: String,
+    val label: String,
     val identifier: String,
-    val type: String,
     val enteredRange: Boolean,
-    val descriptionPt: String,
-    val descriptionEn: String
+    val type: String = radioType,
+    val descriptionPt: String = label,
+    val descriptionEn: String = label
 )
 
 /**
- * Aggregated session analytics used by HistoryScreen and ReportExporter (CSV / JSON / PDF).
+ * Aggregated session analytics consumed by HistoryScreen and ReportExporter (CSV / JSON / PDF).
  */
 data class SessionAnalytics(
     val session: SessionInfo = SessionInfo(),
@@ -79,91 +87,14 @@ data class SessionAnalytics(
     val btSummaries: List<BtDeviceSummary> = emptyList(),
     val channelChangesCount: Int = 0,
     val widthChangesCount: Int = 0,
-    val rangeEvents: List<RangeEvent> = emptyList(),
-    val wifi: WifiAnalytics = WifiAnalytics(),
-    val bluetooth: BluetoothAnalytics = BluetoothAnalytics(),
-    val events: EventAnalytics = EventAnalytics()
+    val rangeEvents: List<RangeEvent> = emptyList()
 ) {
-    data class WifiNetworkHighlight(
-        val ssid: String,
-        val bssid: String = "",
-        val rssiDbm: Int
-    )
-
-    data class WifiTopNetwork(
-        val ssid: String,
-        val bssid: String,
-        val samples: Int,
-        val avgRssiDbm: Double
-    )
-
-    data class WifiAnalytics(
-        val totalSnapshots: Int = 0,
-        val uniqueBssids: Int = 0,
-        val uniqueSsids: Int = 0,
-        val avgRssiDbm: Double? = null,
-        val minRssiDbm: Int? = null,
-        val maxRssiDbm: Int? = null,
-        val strongestNetwork: WifiNetworkHighlight? = null,
-        val weakestNetwork: WifiNetworkHighlight? = null,
-        val dominantBand: String? = null,
-        val dominantChannel: Int? = null,
-        val channelDistribution: Map<Int, Int> = emptyMap(),
-        val mostCongestedChannel: Int? = null,
-        val mostCongestedChannelCount: Int = 0,
-        val roamingCount: Int = 0,
-        val disconnectCount: Int = 0,
-        val rssiStdDev: Double = 0.0,
-        val stabilityScore: Int = 100,
-        val topNetworks: List<WifiTopNetwork> = emptyList()
-    )
-
-    data class BluetoothDeviceHighlight(
-        val name: String?,
-        val address: String,
-        val rssiDbm: Int
-    )
-
-    data class BluetoothTopDevice(
-        val name: String?,
-        val address: String,
-        val samples: Int,
-        val avgRssiDbm: Double
-    )
-
-    data class BluetoothAnalytics(
-        val totalSnapshots: Int = 0,
-        val uniqueDevices: Int = 0,
-        val classicCount: Int = 0,
-        val bleCount: Int = 0,
-        val avgRssiDbm: Double? = null,
-        val strongestDevice: BluetoothDeviceHighlight? = null,
-        val topDevices: List<BluetoothTopDevice> = emptyList(),
-        val newDeviceEvents: Int = 0,
-        val lostDeviceEvents: Int = 0
-    )
-
-    data class SessionEventHighlight(
-        val timestampMs: Long,
-        val titlePt: String,
-        val titleEn: String
-    )
-
-    data class EventAnalytics(
-        val totalEvents: Int = 0,
-        val wifiConnectedCount: Int = 0,
-        val wifiDisconnectedCount: Int = 0,
-        val btNewDeviceCount: Int = 0,
-        val btLostDeviceCount: Int = 0,
-        val channelChangeCount: Int = 0,
-        val latestEvent: SessionEventHighlight? = null
-    )
-
     private data class ParsedWifiSnapshot(
         val timestampMs: Long,
-        val ssid: String?,
+        val ssid: String,
         val bssid: String,
-        val band: String?,
+        val manufacturer: String?,
+        val band: String,
         val channel: Int?,
         val widthMhz: Int?,
         val rssiDbm: Int,
@@ -174,26 +105,27 @@ data class SessionAnalytics(
         val timestampMs: Long,
         val address: String,
         val name: String?,
-        val category: String?,
-        val technology: String?,
+        val category: String,
+        val manufacturer: String?,
+        val technology: String,
         val rssiDbm: Int?
     )
 
     private data class ParsedEvent(
         val timestampMs: Long,
         val type: String,
+        val radioType: String,
+        val label: String,
         val identifier: String,
         val enteredRange: Boolean?,
-        val titlePt: String,
-        val titleEn: String,
         val descriptionPt: String,
         val descriptionEn: String
     )
 
     companion object {
         /**
-         * Calculates session analytics from Room entities (MonitoringSessionEntity,
-         * WifiSnapshotEntity, BluetoothSnapshotEntity, SessionEventEntity).
+         * Calculates session analytics from MonitoringSessionEntity, WifiSnapshotEntity,
+         * BluetoothSnapshotEntity, and SessionEventEntity records.
          */
         fun calculate(
             session: Any,
@@ -214,22 +146,24 @@ data class SessionAnalytics(
                     val rssis = ordered.map { it.rssiDbm }
                     val channels = ordered.mapNotNull { it.channel }.toSortedSet()
                     val widths = ordered.mapNotNull { it.widthMhz }.toSortedSet()
-                    val latest = ordered.last()
-                    val resolvedSsid = ordered.lastOrNull { !it.ssid.isNullOrBlank() }?.ssid ?: latest.ssid
+                    val resolvedSsid = ordered.lastOrNull { it.ssid.isNotBlank() }?.ssid ?: "<Hidden>"
+                    val resolvedBand = ordered.lastOrNull { it.band.isNotBlank() }?.band ?: "Unknown"
+                    val resolvedMfr = ordered.lastOrNull { !it.manufacturer.isNullOrBlank() }?.manufacturer
                     WifiApSummary(
                         bssid = bssid,
                         ssid = resolvedSsid,
-                        band = ordered.lastOrNull { !it.band.isNullOrBlank() }?.band,
-                        channel = ordered.lastOrNull { it.channel != null }?.channel,
-                        widthMhz = ordered.lastOrNull { it.widthMhz != null }?.widthMhz,
-                        minRssi = rssis.minOrNull() ?: -100,
-                        avgRssi = roundOneDecimal(rssis.average()),
-                        maxRssi = rssis.maxOrNull() ?: -100,
+                        manufacturer = resolvedMfr,
+                        band = resolvedBand,
                         sampleCount = ordered.size,
+                        minRssi = rssis.minOrNull() ?: -100,
+                        maxRssi = rssis.maxOrNull() ?: -100,
+                        avgRssi = rssis.average().roundToInt(),
+                        channelsObserved = channels,
+                        widthsObserved = widths,
                         firstSeenMs = ordered.first().timestampMs,
                         lastSeenMs = ordered.last().timestampMs,
-                        channelsSeen = channels,
-                        widthsSeen = widths,
+                        channel = ordered.lastOrNull { it.channel != null }?.channel,
+                        widthMhz = ordered.lastOrNull { it.widthMhz != null }?.widthMhz,
                         isConnected = ordered.any { it.isConnected }
                     )
                 }
@@ -254,7 +188,6 @@ data class SessionAnalytics(
                     }
                 }
             } else {
-                // Fallback: count channel/width transitions observed per BSSID across the session
                 parsedWifi.groupBy { it.bssid }.values.forEach { apList ->
                     val ordered = apList.sortedBy { it.timestampMs }
                     for (i in 1 until ordered.size) {
@@ -276,67 +209,53 @@ data class SessionAnalytics(
                 .map { (address, list) ->
                     val ordered = list.sortedBy { it.timestampMs }
                     val rssis = ordered.mapNotNull { it.rssiDbm }
-                    val minR = rssis.minOrNull() ?: -100
-                    val maxR = rssis.maxOrNull() ?: -100
-                    val avgR = if (rssis.isNotEmpty()) roundOneDecimal(rssis.average()) else -100.0
                     BtDeviceSummary(
                         address = address,
                         name = ordered.lastOrNull { !it.name.isNullOrBlank() }?.name,
-                        category = ordered.lastOrNull { !it.category.isNullOrBlank() }?.category,
-                        technology = ordered.lastOrNull { !it.technology.isNullOrBlank() }?.technology,
-                        minRssi = minR,
-                        avgRssi = avgR,
-                        maxRssi = maxR,
+                        category = ordered.lastOrNull { it.category.isNotBlank() }?.category ?: "UNKNOWN",
+                        manufacturer = ordered.lastOrNull { !it.manufacturer.isNullOrBlank() }?.manufacturer,
+                        technology = ordered.lastOrNull { it.technology.isNotBlank() }?.technology ?: "UNKNOWN",
                         sampleCount = ordered.size,
+                        minRssi = rssis.minOrNull(),
+                        maxRssi = rssis.maxOrNull(),
+                        avgRssi = if (rssis.isNotEmpty()) rssis.average().roundToInt() else null,
                         firstSeenMs = ordered.first().timestampMs,
                         lastSeenMs = ordered.last().timestampMs
                     )
                 }
-                .sortedByDescending { it.avgRssi }
+                .sortedByDescending { it.avgRssi ?: Int.MIN_VALUE }
 
             // 4. Derive range events from SessionEventEntity list
             val rangeEvents = parsedEvents
                 .sortedBy { it.timestampMs }
                 .map { ev ->
                     val entered = ev.enteredRange ?: inferEnteredRange(ev.type)
-                    val descPt = ev.descriptionPt.ifBlank { ev.titlePt.ifBlank { ev.type } }
-                    val descEn = ev.descriptionEn.ifBlank { ev.titleEn.ifBlank { ev.type } }
                     RangeEvent(
                         timestampMs = ev.timestampMs,
+                        radioType = ev.radioType,
+                        label = ev.label,
                         identifier = ev.identifier,
-                        type = ev.type,
                         enteredRange = entered,
-                        descriptionPt = descPt,
-                        descriptionEn = descEn
+                        type = ev.type,
+                        descriptionPt = ev.descriptionPt,
+                        descriptionEn = ev.descriptionEn
                     )
                 }
 
             val eventChannelChanges = parsedEvents.count {
-                val t = it.type.uppercase(Locale.ROOT)
-                t.contains("CHANNEL")
+                it.type.uppercase(Locale.ROOT).contains("CHANNEL")
             }
             val eventWidthChanges = parsedEvents.count {
-                val t = it.type.uppercase(Locale.ROOT)
-                t.contains("WIDTH")
+                it.type.uppercase(Locale.ROOT).contains("WIDTH")
             }
-            val finalChannelChanges = maxOf(channelChanges, eventChannelChanges)
-            val finalWidthChanges = maxOf(widthChanges, eventWidthChanges)
-
-            // 5. Populate supplementary nested analytics summaries
-            val eventAnalytics = buildEventAnalytics(parsedEvents, finalChannelChanges)
-            val wifiAnalytics = buildWifiAnalytics(parsedWifi, parsedEvents, eventAnalytics, finalChannelChanges)
-            val btAnalytics = buildBtAnalytics(parsedBt, btSummaries, eventAnalytics)
 
             return SessionAnalytics(
                 session = sessionInfo,
                 wifiSummaries = wifiSummaries,
                 btSummaries = btSummaries,
-                channelChangesCount = finalChannelChanges,
-                widthChangesCount = finalWidthChanges,
-                rangeEvents = rangeEvents,
-                wifi = wifiAnalytics,
-                bluetooth = btAnalytics,
-                events = eventAnalytics
+                channelChangesCount = maxOf(channelChanges, eventChannelChanges),
+                widthChangesCount = maxOf(widthChanges, eventWidthChanges),
+                rangeEvents = rangeEvents
             )
         }
 
@@ -351,173 +270,41 @@ data class SessionAnalytics(
             return true
         }
 
-        private fun buildEventAnalytics(
-            events: List<ParsedEvent>,
-            channelChanges: Int
-        ): EventAnalytics {
-            if (events.isEmpty()) return EventAnalytics(channelChangeCount = channelChanges)
-            var wifiConn = 0
-            var wifiDisc = 0
-            var btNew = 0
-            var btLost = 0
-            events.forEach { ev ->
-                val u = ev.type.uppercase(Locale.ROOT)
-                when {
-                    u.contains("WIFI") && u.contains("DISCONNECT") -> wifiDisc++
-                    u.contains("WIFI") && u.contains("CONNECT") -> wifiConn++
-                    (u.contains("BT") || u.contains("BLUETOOTH")) && !inferEnteredRange(u) -> btLost++
-                    u.contains("BT") || u.contains("BLUETOOTH") -> btNew++
-                }
+        private fun inferRadioType(type: String): String {
+            val u = type.uppercase(Locale.ROOT)
+            return when {
+                u.contains("BT") || u.contains("BLE") || u.contains("BLUETOOTH") -> "Bluetooth"
+                u.contains("CELL") || u.contains("MOBILE") || u.contains("SIM") -> "Mobile"
+                else -> "Wi-Fi"
             }
-            val latest = events.maxByOrNull { it.timestampMs }?.let {
-                SessionEventHighlight(
-                    timestampMs = it.timestampMs,
-                    titlePt = it.titlePt.ifBlank { it.descriptionPt },
-                    titleEn = it.titleEn.ifBlank { it.descriptionEn }
-                )
-            }
-            return EventAnalytics(
-                totalEvents = events.size,
-                wifiConnectedCount = wifiConn,
-                wifiDisconnectedCount = wifiDisc,
-                btNewDeviceCount = btNew,
-                btLostDeviceCount = btLost,
-                channelChangeCount = channelChanges,
-                latestEvent = latest
-            )
-        }
-
-        private fun buildWifiAnalytics(
-            snapshots: List<ParsedWifiSnapshot>,
-            events: List<ParsedEvent>,
-            eventAnalytics: EventAnalytics,
-            channelChanges: Int
-        ): WifiAnalytics {
-            if (snapshots.isEmpty()) {
-                return WifiAnalytics(
-                    roamingCount = events.count { it.type.uppercase(Locale.ROOT).contains("ROAM") },
-                    disconnectCount = eventAnalytics.wifiDisconnectedCount
-                )
-            }
-            val rssis = snapshots.map { it.rssiDbm }
-            val mean = rssis.average()
-            val stdDev = roundOneDecimal(sqrt(rssis.map { (it - mean).pow(2) }.average()))
-
-            val strongest = snapshots.maxByOrNull { it.rssiDbm }?.let {
-                WifiNetworkHighlight(it.ssid?.ifBlank { "<Hidden>" } ?: "<Hidden>", it.bssid, it.rssiDbm)
-            }
-            val weakest = snapshots.minByOrNull { it.rssiDbm }?.let {
-                WifiNetworkHighlight(it.ssid?.ifBlank { "<Hidden>" } ?: "<Hidden>", it.bssid, it.rssiDbm)
-            }
-            val dominantBand = snapshots.mapNotNull { it.band }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
-            val channelDist = snapshots.mapNotNull { it.channel }.groupingBy { it }.eachCount().toSortedMap()
-            val dominantChannel = channelDist.maxByOrNull { it.value }?.key
-            val congestedEntry = snapshots.filter { it.channel != null }
-                .groupBy { it.channel!! }
-                .mapValues { (_, list) -> list.map { it.bssid }.distinct().size }
-                .maxByOrNull { it.value }
-
-            val connectedOrdered = snapshots.filter { it.isConnected }.sortedBy { it.timestampMs }
-            var inferredRoams = 0
-            for (i in 1 until connectedOrdered.size) {
-                if (connectedOrdered[i].bssid != connectedOrdered[i - 1].bssid) inferredRoams++
-            }
-            val roamingCount = maxOf(inferredRoams, events.count { it.type.uppercase(Locale.ROOT).contains("ROAM") })
-            val stabilityPenalty = (stdDev * 4.0) + (eventAnalytics.wifiDisconnectedCount * 12.0) + (roamingCount * 6.0) + (channelChanges * 5.0)
-            val stabilityScore = (100.0 - stabilityPenalty).roundToInt().coerceIn(0, 100)
-
-            val topNetworks = snapshots.groupBy { it.bssid }
-                .map { (bssid, list) ->
-                    WifiTopNetwork(
-                        ssid = list.lastOrNull { !it.ssid.isNullOrBlank() }?.ssid ?: "<Hidden>",
-                        bssid = bssid,
-                        samples = list.size,
-                        avgRssiDbm = roundOneDecimal(list.map { it.rssiDbm }.average())
-                    )
-                }
-                .sortedWith(compareByDescending<WifiTopNetwork> { it.samples }.thenByDescending { it.avgRssiDbm })
-                .take(8)
-
-            return WifiAnalytics(
-                totalSnapshots = snapshots.size,
-                uniqueBssids = snapshots.map { it.bssid }.distinct().size,
-                uniqueSsids = snapshots.map { it.ssid?.ifBlank { "<Hidden>" } ?: "<Hidden>" }.distinct().size,
-                avgRssiDbm = roundOneDecimal(mean),
-                minRssiDbm = rssis.minOrNull(),
-                maxRssiDbm = rssis.maxOrNull(),
-                strongestNetwork = strongest,
-                weakestNetwork = weakest,
-                dominantBand = dominantBand,
-                dominantChannel = dominantChannel,
-                channelDistribution = channelDist,
-                mostCongestedChannel = congestedEntry?.key,
-                mostCongestedChannelCount = congestedEntry?.value ?: 0,
-                roamingCount = roamingCount,
-                disconnectCount = eventAnalytics.wifiDisconnectedCount,
-                rssiStdDev = stdDev,
-                stabilityScore = stabilityScore,
-                topNetworks = topNetworks
-            )
-        }
-
-        private fun buildBtAnalytics(
-            snapshots: List<ParsedBtSnapshot>,
-            summaries: List<BtDeviceSummary>,
-            eventAnalytics: EventAnalytics
-        ): BluetoothAnalytics {
-            if (snapshots.isEmpty()) {
-                return BluetoothAnalytics(
-                    newDeviceEvents = eventAnalytics.btNewDeviceCount,
-                    lostDeviceEvents = eventAnalytics.btLostDeviceCount
-                )
-            }
-            val validRssis = snapshots.mapNotNull { it.rssiDbm }
-            val classicCount = summaries.count { it.technology?.contains("CLASSIC", ignoreCase = true) == true }
-            val bleCount = summaries.count {
-                val t = it.technology.orEmpty()
-                t.contains("BLE", ignoreCase = true) || t.contains("LE", ignoreCase = true)
-            }
-            val strongest = snapshots.filter { it.rssiDbm != null }
-                .maxByOrNull { it.rssiDbm!! }
-                ?.let { BluetoothDeviceHighlight(it.name, it.address, it.rssiDbm!!) }
-
-            val topDevices = summaries
-                .sortedWith(compareByDescending<BtDeviceSummary> { it.sampleCount }.thenByDescending { it.avgRssi })
-                .take(8)
-                .map { BluetoothTopDevice(it.name, it.address, it.sampleCount, it.avgRssi) }
-
-            return BluetoothAnalytics(
-                totalSnapshots = snapshots.size,
-                uniqueDevices = summaries.size,
-                classicCount = classicCount,
-                bleCount = bleCount,
-                avgRssiDbm = if (validRssis.isNotEmpty()) roundOneDecimal(validRssis.average()) else null,
-                strongestDevice = strongest,
-                topDevices = topDevices,
-                newDeviceEvents = eventAnalytics.btNewDeviceCount,
-                lostDeviceEvents = eventAnalytics.btLostDeviceCount
-            )
         }
 
         private fun parseSession(obj: Any, wifiSize: Int, btSize: Int, eventSize: Int): SessionInfo {
             if (obj is SessionInfo) return obj
             val start = readLong(obj, "startTimeMs", "startedAtMs", "startMs") ?: 0L
-            val rawEnd = readLong(obj, "endTimeMs", "endedAtMs", "endMs")
+            val end = readLong(obj, "endTimeMs", "endedAtMs", "endMs")
             val rawDuration = readLong(obj, "durationMs")
-            val end = rawEnd ?: if (rawDuration != null && rawDuration > 0L) start + rawDuration else start
-            val duration = rawDuration ?: (end - start).coerceAtLeast(0L)
+            val duration = rawDuration ?: if (end != null) (end - start).coerceAtLeast(0L) else 0L
+            val envTag = readString(obj, "environmentTag", "tag", "locationTag") ?: ""
+            val interval = readInt(obj, "intervalSeconds", "sampleIntervalSec", "intervalSec") ?: 10
+            val bg = readBoolean(obj, "isBackground", "backgroundEnabled", "background") ?: false
             return SessionInfo(
                 id = readLong(obj, "id", "sessionId") ?: 0L,
                 name = readString(obj, "name", "title") ?: "",
-                tag = readString(obj, "tag", "locationTag") ?: "",
+                environmentTag = envTag,
+                tag = envTag,
                 startTimeMs = start,
                 endTimeMs = end,
                 durationMs = duration,
+                intervalSeconds = interval,
+                sampleIntervalSec = interval,
                 wifiCount = readInt(obj, "wifiCount") ?: wifiSize,
                 btCount = readInt(obj, "btCount", "bluetoothCount") ?: btSize,
                 eventCount = readInt(obj, "eventCount") ?: eventSize,
-                isActive = readBoolean(obj, "isActive") ?: false,
-                isBackground = readBoolean(obj, "isBackground") ?: false
+                isActive = readBoolean(obj, "isActive", "active") ?: (end == null),
+                isBackground = bg,
+                backgroundEnabled = bg,
+                notes = readString(obj, "notes", "note") ?: ""
             )
         }
 
@@ -526,9 +313,10 @@ data class SessionAnalytics(
             val rssi = readInt(obj, "rssiDbm", "rssi", "level") ?: return null
             return ParsedWifiSnapshot(
                 timestampMs = readLong(obj, "timestampMs", "timestamp") ?: 0L,
-                ssid = readString(obj, "ssid"),
+                ssid = readString(obj, "ssid")?.ifBlank { "<Hidden>" } ?: "<Hidden>",
                 bssid = bssid,
-                band = readString(obj, "band"),
+                manufacturer = readString(obj, "manufacturer", "vendor"),
+                band = readString(obj, "band") ?: "Unknown",
                 channel = readInt(obj, "primaryChannel", "channel"),
                 widthMhz = readInt(obj, "channelWidthMhz", "widthMhz"),
                 rssiDbm = rssi,
@@ -542,28 +330,35 @@ data class SessionAnalytics(
                 timestampMs = readLong(obj, "timestampMs", "timestamp") ?: 0L,
                 address = address,
                 name = readString(obj, "name", "deviceName"),
-                category = readString(obj, "category"),
-                technology = readString(obj, "technology", "tech"),
+                category = readString(obj, "category") ?: "UNKNOWN",
+                manufacturer = readString(obj, "manufacturer", "vendor"),
+                technology = readString(obj, "technology", "tech") ?: "UNKNOWN",
                 rssiDbm = readInt(obj, "rssiDbm", "rssi")
             )
         }
 
         private fun parseEvent(obj: Any): ParsedEvent? {
             val type = readString(obj, "type", "eventType") ?: return null
+            val radioType = readString(obj, "radioType") ?: inferRadioType(type)
+            val identifier = readString(obj, "identifier", "bssid", "address", "target") ?: ""
             val titlePt = readString(obj, "titlePt", "title") ?: ""
             val titleEn = readString(obj, "titleEn", "title") ?: titlePt
             val descPt = readString(obj, "descriptionPt", "description", "messagePt", "message") ?: titlePt
             val descEn = readString(obj, "descriptionEn", "description", "messageEn", "message") ?: titleEn
-            val identifier = readString(obj, "identifier", "bssid", "address", "target") ?: ""
+            val label = readString(obj, "label", "name", "ssid", "deviceName")
+                ?.takeIf { it.isNotBlank() }
+                ?: titlePt.takeIf { it.isNotBlank() }
+                ?: descPt.takeIf { it.isNotBlank() }
+                ?: identifier.ifBlank { type }
             return ParsedEvent(
                 timestampMs = readLong(obj, "timestampMs", "timestamp") ?: 0L,
                 type = type,
+                radioType = radioType,
+                label = label,
                 identifier = identifier,
                 enteredRange = readBoolean(obj, "enteredRange"),
-                titlePt = titlePt,
-                titleEn = titleEn,
-                descriptionPt = descPt,
-                descriptionEn = descEn
+                descriptionPt = descPt.ifBlank { label },
+                descriptionEn = descEn.ifBlank { label }
             )
         }
 
@@ -616,7 +411,5 @@ data class SessionAnalytics(
         private fun readBoolean(obj: Any, vararg names: String): Boolean? {
             return readProp(obj, *names) as? Boolean
         }
-
-        private fun roundOneDecimal(value: Double): Double = (value * 10.0).roundToInt() / 10.0
     }
 }
