@@ -58,7 +58,10 @@ import com.example.domain.model.BluetoothCategory
 import com.example.domain.model.BluetoothDeviceInfo
 import com.example.domain.model.BluetoothTech
 import com.example.domain.model.BondStatus
+import com.example.ui.components.BluetoothRssiBarChart
 import com.example.ui.components.DisclaimerBanner
+import com.example.ui.components.FitButton
+import com.example.ui.components.FitOutlinedButton
 import com.example.ui.components.HardwareStatusBanner
 import com.example.ui.components.KeyValueRow
 import com.example.ui.components.MiniRssiSparkline
@@ -149,44 +152,24 @@ fun BluetoothScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Button(
+                        FitButton(
+                            text = if (btState.isBleScanning) stringResource(R.string.bt_stop_scan) else stringResource(R.string.bt_scan_ble),
+                            icon = if (btState.isBleScanning) Icons.Outlined.Stop else Icons.Outlined.BluetoothSearching,
                             onClick = onToggleBleScan,
                             enabled = btState.hasScanPermission && btState.isBluetoothEnabled && btState.hasBleHardware,
                             modifier = Modifier
                                 .weight(1f)
                                 .testTag("bt_ble_scan_button")
-                        ) {
-                            Icon(
-                                imageVector = if (btState.isBleScanning) Icons.Outlined.Stop else Icons.Outlined.BluetoothSearching,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text(
-                                text = if (btState.isBleScanning) stringResource(R.string.bt_stop_scan) else stringResource(R.string.bt_scan_ble),
-                                modifier = Modifier.padding(start = 6.dp),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        OutlinedButton(
+                        )
+                        FitOutlinedButton(
+                            text = if (btState.isClassicDiscovering) stringResource(R.string.stop) else stringResource(R.string.bt_scan_classic),
+                            icon = if (btState.isClassicDiscovering) Icons.Outlined.Stop else Icons.Outlined.Bluetooth,
                             onClick = onToggleClassicDiscovery,
                             enabled = btState.hasScanPermission && btState.isBluetoothEnabled && btState.hasBluetoothHardware,
                             modifier = Modifier
                                 .weight(1f)
                                 .testTag("bt_classic_scan_button")
-                        ) {
-                            Icon(
-                                imageVector = if (btState.isClassicDiscovering) Icons.Outlined.Stop else Icons.Outlined.Bluetooth,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text(
-                                text = if (btState.isClassicDiscovering) stringResource(R.string.stop) else stringResource(R.string.bt_scan_classic),
-                                modifier = Modifier.padding(start = 6.dp),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                        )
                     }
 
                     // Technology filter chips
@@ -281,6 +264,9 @@ fun BluetoothScreen(
                 }
             }
         } else {
+            item {
+                BluetoothRssiBarChart(devices = filtered)
+            }
             items(filtered, key = { it.address }) { dev ->
                 BluetoothDeviceCard(device = dev, onClick = { selectedDevice = dev })
             }

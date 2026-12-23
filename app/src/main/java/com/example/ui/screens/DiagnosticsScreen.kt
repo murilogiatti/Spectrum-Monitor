@@ -17,7 +17,6 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.NetworkCheck
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Stop
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -26,7 +25,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedButton
@@ -59,13 +57,15 @@ import com.example.domain.model.BenchmarkLiveResult
 import com.example.domain.model.BenchmarkProtocol
 import com.example.domain.model.ConnectionDiagnostics
 import com.example.domain.model.NetworkTopology
-import com.example.domain.model.SignalSample
+import com.example.ui.components.BenchmarkComparisonBarChart
+import com.example.ui.components.ConnectionDualTelemetryChart
 import com.example.ui.components.DisclaimerBanner
+import com.example.ui.components.FitButton
+import com.example.ui.components.FitOutlinedButton
 import com.example.ui.components.KeyValueRow
-import com.example.ui.components.MiniRssiSparkline
 import com.example.ui.components.SignalPill
 import com.example.ui.components.SmallTagBadge
-import com.example.ui.components.signalColorForDbm
+import com.example.ui.components.TopologyComparisonBarChart
 import com.example.ui.theme.MonoFontFamily
 import com.example.ui.viewmodel.CalculatorUiState
 import java.text.SimpleDateFormat
@@ -119,7 +119,13 @@ fun DiagnosticsScreen(
                     shape = SegmentedButtonDefaults.itemShape(idx, tabs.size),
                     modifier = Modifier.testTag("diag_subtab_${tab.name.lowercase()}")
                 ) {
-                    Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
+                    Text(
+                        text = label,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.labelSmall
+                    )
                 }
             }
         }
@@ -263,18 +269,14 @@ private fun ConnectionSubScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Latência / Jitter / Perda", style = MaterialTheme.typography.titleMedium)
-                            Button(
+                            Text("Latência / Jitter / Perda", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                            FitButton(
+                                text = if (isProbingLatency) stringResource(R.string.scanning) else stringResource(R.string.diag_test_gateway),
+                                icon = Icons.Outlined.NetworkCheck,
                                 onClick = onProbeGateway,
                                 enabled = !isProbingLatency && !diagnostics.gatewayIp.isNullOrBlank(),
                                 modifier = Modifier.testTag("diag_probe_gateway_btn")
-                            ) {
-                                Icon(Icons.Outlined.NetworkCheck, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Text(
-                                    text = if (isProbingLatency) stringResource(R.string.scanning) else stringResource(R.string.diag_test_gateway),
-                                    modifier = Modifier.padding(start = 6.dp)
-                                )
-                            }
+                            )
                         }
 
                         val stats = diagnostics.latencyStats
@@ -300,20 +302,9 @@ private fun ConnectionSubScreen(
                 }
             }
 
-            // Connection quality history chart
+            // Dual RSSI + PHY live telemetry chart
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                ) {
-                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(stringResource(R.string.label_signal_history), style = MaterialTheme.typography.titleSmall)
-                        MiniRssiSparkline(
-                            samples = diagnostics.qualityHistory.map { SignalSample(it.timestampMs, it.rssiDbm) },
-                            lineColor = signalColorForDbm(diagnostics.rssiDbm)
-                        )
-                    }
-                }
+                ConnectionDualTelemetryChart(history = diagnostics.qualityHistory)
             }
         }
     }
@@ -394,7 +385,7 @@ private fun LanBenchmarkSubScreen(
                             FilterChip(
                                 selected = protocol == p,
                                 onClick = { protocol = p },
-                                label = { Text(p.label) },
+                                label = { Text(p.label, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) },
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -407,19 +398,28 @@ private fun LanBenchmarkSubScreen(
                             FilterChip(
                                 selected = protocol == p,
                                 onClick = { protocol = p },
-                                label = { Text(p.label) },
+                                label = { Text(p.label, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) },
                                 modifier = Modifier.weight(1f)
                             )
                         }
                     }
 
                     Text(stringResource(R.string.bench_direction_label), style = MaterialTheme.typography.labelMedium)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
                         BenchmarkDirection.entries.forEach { dir ->
+                            val dirLabel = when (dir) {
+                                BenchmarkDirection.UPLOAD -> stringResource(R.string.bench_dir_upload)
+                                BenchmarkDirection.DOWNLOAD -> stringResource(R.string.bench_dir_download)
+                                BenchmarkDirection.BIDIRECTIONAL -> stringResource(R.string.bench_dir_bidir)
+                            }
                             FilterChip(
                                 selected = direction == dir,
                                 onClick = { direction = dir },
-                                label = { Text(if (language == AppLanguage.PT_BR) dir.labelPt else dir.labelEn) }
+                                label = { Text(dirLabel, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) },
+                                modifier = Modifier.weight(1f)
                             )
                         }
                     }
@@ -436,17 +436,18 @@ private fun LanBenchmarkSubScreen(
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (liveResult.isRunning) {
-                            Button(
+                            FitButton(
+                                text = stringResource(R.string.stop),
+                                icon = Icons.Outlined.Stop,
                                 onClick = onCancelBenchmark,
                                 modifier = Modifier
                                     .weight(1f)
                                     .testTag("bench_cancel_btn")
-                            ) {
-                                Icon(Icons.Outlined.Stop, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Text(stringResource(R.string.stop), modifier = Modifier.padding(start = 6.dp))
-                            }
+                            )
                         } else {
-                            Button(
+                            FitButton(
+                                text = stringResource(R.string.bench_run_transfer),
+                                icon = Icons.Outlined.PlayArrow,
                                 onClick = {
                                     val port = portText.toIntOrNull() ?: LanBenchmarkEngine.DEFAULT_IPERF3_PORT
                                     onRunBenchmark(host, port, protocol, direction, durationSec)
@@ -454,22 +455,18 @@ private fun LanBenchmarkSubScreen(
                                 modifier = Modifier
                                     .weight(1f)
                                     .testTag("bench_start_btn")
-                            ) {
-                                Icon(Icons.Outlined.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Text(stringResource(R.string.bench_run_transfer), modifier = Modifier.padding(start = 4.dp))
-                            }
+                            )
                         }
 
-                        OutlinedButton(
+                        FitOutlinedButton(
+                            text = stringResource(R.string.bench_run_latency),
                             onClick = {
                                 val port = portText.toIntOrNull() ?: 80
                                 onProbeLatency(host, port)
                             },
                             enabled = !liveResult.isRunning,
                             modifier = Modifier.testTag("bench_latency_btn")
-                        ) {
-                            Text(stringResource(R.string.bench_run_latency), maxLines = 1)
-                        }
+                        )
                     }
 
                     if (liveResult.isRunning || liveResult.statusMessage.isNotBlank() || liveResult.errorMessage != null) {
@@ -536,7 +533,12 @@ private fun LanBenchmarkSubScreen(
             }
         }
 
-        // Saved benchmarks for width comparison (20/40/80/160 MHz)
+        // Saved benchmarks visual comparison chart & list
+        if (savedBenchmarks.isNotEmpty()) {
+            item {
+                BenchmarkComparisonBarChart(benchmarks = savedBenchmarks)
+            }
+        }
         item {
             Text(
                 text = "${stringResource(R.string.bench_saved_results)} (${savedBenchmarks.size})",
@@ -711,14 +713,22 @@ private fun WifiCalculatorSubScreen(
             }
         }
 
-        // Comparison Table
+        // Visual Topology Comparison Bar Chart
+        item {
+            TopologyComparisonBarChart(
+                estimates = result.comparisons,
+                selected = state.selectedTopology
+            )
+        }
+
+        // Estimated Transfer Times per Topology
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.calc_topology_comparison), style = MaterialTheme.typography.titleMedium)
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(stringResource(R.string.calc_estimated_time), style = MaterialTheme.typography.titleSmall)
                     result.comparisons.forEach { est ->
                         val isSel = est.topology == state.selectedTopology
                         Row(
@@ -730,13 +740,14 @@ private fun WifiCalculatorSubScreen(
                                 text = topologyShortLabel(est.topology),
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = if (isSel) FontWeight.Bold else FontWeight.Normal,
-                                modifier = Modifier.weight(0.52f)
+                                modifier = Modifier.weight(0.55f)
                             )
                             Text(
-                                text = "${est.estimatedRealMbps} Mbps • ${formatDurationSeconds(est.estimatedTransferSeconds)}",
+                                text = "${est.estimatedRealMBps} MB/s • ${formatDurationSeconds(est.estimatedTransferSeconds)}",
                                 style = MaterialTheme.typography.labelSmall,
+                                fontFamily = MonoFontFamily,
                                 color = if (isSel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.weight(0.48f)
+                                modifier = Modifier.weight(0.45f)
                             )
                         }
                     }

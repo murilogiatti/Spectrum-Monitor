@@ -7,10 +7,11 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.example.data.db.BenchmarkResultEntity
 import com.example.data.db.SpectrumDatabase
-import com.example.data.export.ReportExporter
 import com.example.data.hardware.BluetoothMonitorManager
 import com.example.data.hardware.BluetoothScannerState
+import com.example.data.hardware.MobileNetworkManager
 import com.example.data.hardware.PermissionHelper
 import com.example.data.hardware.WifiScannerManager
 import com.example.data.hardware.WifiScannerState
@@ -18,9 +19,11 @@ import com.example.data.repository.SpectrumRepository
 import com.example.domain.engine.CoexistenceAnalyzer
 import com.example.domain.model.AppLanguage
 import com.example.domain.model.ConnectionDiagnostics
+import com.example.domain.model.MobileNetworkState
 import com.example.domain.model.WifiBand
 import com.example.domain.model.WifiHardwareCapabilities
 import com.example.domain.model.WifiStandard
+import com.example.ui.screens.MobileScreen
 import com.example.ui.screens.OverviewScreen
 import com.example.ui.theme.SpectrumMonitorTheme
 import kotlinx.coroutines.flow.first
@@ -51,14 +54,16 @@ class ExampleRobolectricTest {
             setLocale(Locale.forLanguageTag("pt-BR"))
         }
         val ptCtx = context.createConfigurationContext(ptConfig)
-        assertEquals("Visão geral", ptCtx.getString(R.string.nav_overview))
+        assertEquals("Geral", ptCtx.getString(R.string.nav_overview))
+        assertEquals("Móvel", ptCtx.getString(R.string.nav_mobile))
         assertEquals("Não disponível neste dispositivo", ptCtx.getString(R.string.not_available_device))
 
         val enConfig = Configuration(context.resources.configuration).apply {
             setLocale(Locale.ENGLISH)
         }
         val enCtx = context.createConfigurationContext(enConfig)
-        assertEquals("Overview", enCtx.getString(R.string.nav_overview))
+        assertEquals("Home", enCtx.getString(R.string.nav_overview))
+        assertEquals("Mobile", enCtx.getString(R.string.nav_mobile))
         assertEquals("Not available on this device", enCtx.getString(R.string.not_available_device))
     }
 
@@ -67,12 +72,17 @@ class ExampleRobolectricTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         assertFalse(PermissionHelper.hasWifiScanPermission(context))
         assertFalse(PermissionHelper.hasBluetoothScanPermission(context))
+        assertFalse(PermissionHelper.hasPhoneStatePermission(context))
 
         val wifiManager = WifiScannerManager(context)
         wifiManager.register()
         assertFalse(wifiManager.state.value.hasPermission)
         assertFalse(wifiManager.requestScan())
         wifiManager.unregister()
+
+        val mobileManager = MobileNetworkManager(context)
+        mobileManager.refresh()
+        assertFalse(mobileManager.state.value.hasPhoneStatePermission)
 
         val btManager = BluetoothMonitorManager(context)
         btManager.register()
@@ -83,34 +93,47 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `room database persists monitoring sessions and supports erase all`() = runTest {
+    fun `room database persists and deletes LAN benchmark results`() = runTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, SpectrumDatabase::class.java)
             .allowMainThreadQueries()
             .build()
         try {
             val repo = SpectrumRepository(db.spectrumDao())
-            val sessionId = repo.startSession("Escritório", "5G Test", 10, false)
-            repo.finishSession(sessionId)
-
-            val saved = repo.allSessions.first()
+            val id = repo.saveBenchmark(
+                BenchmarkResultEntity(
+                    timestampMs = 1_700_000_000_000L,
+                    targetHost = "192.168.1.10",
+                    targetPort = 5201,
+                    protocol = "iperf3 TCP",
+                    direction = "BIDIRECTIONAL",
+                    durationSec = 6,
+                    ssid = "Lab5G",
+                    band = "5 GHz",
+                    primaryChannel = 36,
+                    channelWidthMhz = 80,
+                    phyRateMbps = 866,
+                    uploadMbps = 410.5,
+                    downloadMbps = 452.2,
+                    latencyMs = 2.1,
+                    jitterMs = 0.4,
+                    packetLossPercent = 0.0
+                )
+            )
+            val saved = repo.allBenchmarks.first()
             assertEquals(1, saved.size)
-            assertEquals("Escritório", saved.first().name)
-            assertFalse(saved.first().isActive)
+            assertEquals("192.168.1.10", saved.first().targetHost)
+            assertEquals(80, saved.first().channelWidthMhz)
 
-            val analytics = repo.getSessionAnalytics(saved.first())
-            val json = ReportExporter.buildJson(analytics, anonymizeMac = true)
-            assertTrue(json.contains("\"macAnonymized\": true"))
-
-            repo.eraseAllLocalData()
-            assertTrue(repo.allSessions.first().isEmpty())
+            repo.deleteBenchmark(id)
+            assertTrue(repo.allBenchmarks.first().isEmpty())
         } finally {
             db.close()
         }
     }
 
     @Test
-    fun `overview screen renders cleanly in dark theme tablet mode with denied permissions`() {
+    fun `overview and mobile screens render cleanly in dark theme with denied permissions`() {
         val emptyDiag = ConnectionDiagnostics(
             isConnectedWifi = false,
             ssid = null,
@@ -140,6 +163,11 @@ class ExampleRobolectricTest {
                         hardware = WifiHardwareCapabilities(hasWifiHardware = true, isWifiEnabled = false),
                         hasPermission = false
                     ),
+                    mobileState = MobileNetworkState(
+                        hasTelephonyHardware = true,
+                        hasPhoneStatePermission = false,
+                        hasLocationPermission = false
+                    ),
                     btState = BluetoothScannerState(
                         hasBluetoothHardware = true,
                         isBluetoothEnabled = false,
@@ -151,10 +179,12 @@ class ExampleRobolectricTest {
                     language = AppLanguage.PT_BR,
                     isWideScreen = true,
                     onRequestWifiPermissions = {},
+                    onRequestMobilePermissions = {},
                     onRequestBtPermissions = {},
                     onOpenWifiSettings = {},
                     onOpenBtSettings = {},
                     onScanWifi = {},
+                    onOpenMobile = {},
                     onOpenCoexistence = {},
                     onOpenWifiRecommendations = {}
                 )
@@ -163,6 +193,26 @@ class ExampleRobolectricTest {
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("overview_screen").assertIsDisplayed()
         composeTestRule.onNodeWithTag("overview_grant_wifi_perm").assertIsDisplayed()
+    }
+
+    @Test
+    fun `mobile screen renders cleanly with denied permissions`() {
+        composeTestRule.setContent {
+            SpectrumMonitorTheme(darkTheme = false) {
+                MobileScreen(
+                    mobileState = MobileNetworkState(
+                        hasTelephonyHardware = true,
+                        hasPhoneStatePermission = false,
+                        hasLocationPermission = false
+                    ),
+                    onRequestMobilePermissions = {},
+                    onRefreshMobile = {}
+                )
+            }
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("mobile_screen").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("mobile_grant_perm_btn").assertIsDisplayed()
     }
 
     @Test

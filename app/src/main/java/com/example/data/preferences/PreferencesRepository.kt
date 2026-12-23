@@ -3,7 +3,6 @@ package com.example.data.preferences
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -22,7 +21,6 @@ class PreferencesRepository(private val context: Context) {
         val LANGUAGE = stringPreferencesKey("language")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val REGULATORY_DOMAIN = stringPreferencesKey("regulatory_domain")
-        val ANONYMIZE_MAC = booleanPreferencesKey("anonymize_mac_export")
     }
 
     val preferences: Flow<AppPreferences> = context.spectrumDataStore.data.map { prefs ->
@@ -38,13 +36,10 @@ class PreferencesRepository(private val context: Context) {
             RegulatoryDomain.entries.firstOrNull { it.code == code }
         } ?: RegulatoryDomain.BR
 
-        val anonymize = prefs[Keys.ANONYMIZE_MAC] ?: true
-
         AppPreferences(
             language = lang,
             themeMode = theme,
-            regulatoryDomain = domain,
-            anonymizeMacOnExport = anonymize
+            regulatoryDomain = domain
         )
     }
 
@@ -58,9 +53,5 @@ class PreferencesRepository(private val context: Context) {
 
     suspend fun setRegulatoryDomain(domain: RegulatoryDomain) {
         context.spectrumDataStore.edit { it[Keys.REGULATORY_DOMAIN] = domain.code }
-    }
-
-    suspend fun setAnonymizeMacOnExport(enabled: Boolean) {
-        context.spectrumDataStore.edit { it[Keys.ANONYMIZE_MAC] = enabled }
     }
 }

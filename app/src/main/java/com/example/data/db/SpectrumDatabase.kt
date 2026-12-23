@@ -6,13 +6,8 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 
 @Database(
-    entities = [
-        MonitoringSessionEntity::class,
-        WifiObservationEntity::class,
-        BluetoothObservationEntity::class,
-        BenchmarkResultEntity::class
-    ],
-    version = 1,
+    entities = [BenchmarkResultEntity::class],
+    version = 2,
     exportSchema = false
 )
 abstract class SpectrumDatabase : RoomDatabase() {
@@ -28,7 +23,10 @@ abstract class SpectrumDatabase : RoomDatabase() {
                     context.applicationContext,
                     SpectrumDatabase::class.java,
                     "spectrum_monitor_local.db"
-                ).build().also { INSTANCE = it }
+                )
+                    .fallbackToDestructiveMigration(true)
+                    .build()
+                    .also { INSTANCE = it }
             }
         }
     }

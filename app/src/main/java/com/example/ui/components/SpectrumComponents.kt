@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,7 +30,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -57,6 +57,69 @@ import com.example.domain.model.SignalSample
 import com.example.ui.theme.LocalSignalPalette
 import com.example.ui.theme.MonoFontFamily
 
+val FitButtonPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+
+@Composable
+fun FitButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    icon: ImageVector? = null
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        contentPadding = FitButtonPadding,
+        modifier = modifier
+    ) {
+        if (icon != null) {
+            Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.width(6.dp))
+        }
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+fun FitOutlinedButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    icon: ImageVector? = null,
+    trailingIcon: ImageVector? = null
+) {
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        contentPadding = FitButtonPadding,
+        modifier = modifier
+    ) {
+        if (icon != null) {
+            Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.width(6.dp))
+        }
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
+        )
+        if (trailingIcon != null) {
+            Spacer(modifier = Modifier.width(6.dp))
+            Icon(imageVector = trailingIcon, contentDescription = null, modifier = Modifier.size(16.dp))
+        }
+    }
+}
+
 @Composable
 fun signalColorForDbm(rssiDbm: Int?): Color {
     val palette = LocalSignalPalette.current
@@ -65,6 +128,18 @@ fun signalColorForDbm(rssiDbm: Int?): Color {
         rssiDbm >= -55 -> palette.excellent
         rssiDbm >= -68 -> palette.good
         rssiDbm >= -80 -> palette.fair
+        else -> palette.weak
+    }
+}
+
+@Composable
+fun cellularRsrpColor(rsrpDbm: Int?): Color {
+    val palette = LocalSignalPalette.current
+    if (rsrpDbm == null) return MaterialTheme.colorScheme.onSurfaceVariant
+    return when {
+        rsrpDbm >= -85 -> palette.excellent
+        rsrpDbm >= -98 -> palette.good
+        rsrpDbm >= -110 -> palette.fair
         else -> palette.weak
     }
 }
@@ -93,9 +168,10 @@ fun gradeLabel(grade: ChannelGrade): String {
 @Composable
 fun SignalPill(
     rssiDbm: Int?,
+    isCellularRsrp: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    val color = signalColorForDbm(rssiDbm)
+    val color = if (isCellularRsrp) cellularRsrpColor(rssiDbm) else signalColorForDbm(rssiDbm)
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(8.dp),
@@ -117,7 +193,9 @@ fun SignalPill(
                 text = if (rssiDbm != null) "$rssiDbm dBm" else "N/D",
                 style = MaterialTheme.typography.labelSmall,
                 color = color,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                softWrap = false
             )
         }
     }
@@ -140,6 +218,8 @@ fun GradeBadge(
             style = MaterialTheme.typography.labelMedium,
             color = color,
             fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            softWrap = false,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
         )
     }
@@ -161,6 +241,7 @@ fun SmallTagBadge(
             style = MaterialTheme.typography.labelSmall,
             color = tint,
             maxLines = 1,
+            softWrap = false,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
         )
@@ -225,12 +306,11 @@ fun PermissionPromptCard(
                 Text(text = title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
             }
             Text(text = rationale, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Button(
+            FitButton(
+                text = buttonLabel,
                 onClick = onGrantClick,
                 modifier = Modifier.testTag(testTag)
-            ) {
-                Text(text = buttonLabel)
-            }
+            )
         }
     }
 }
@@ -256,9 +336,7 @@ fun HardwareStatusBanner(
             }
             Text(text = description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (actionLabel != null && onActionClick != null) {
-                OutlinedButton(onClick = onActionClick) {
-                    Text(text = actionLabel)
-                }
+                FitOutlinedButton(text = actionLabel, onClick = onActionClick)
             }
         }
     }
@@ -369,7 +447,6 @@ fun MiniRssiSparkline(
         val h = size.height
         if (w <= 0f || h <= 0f) return@Canvas
 
-        // Reference lines (-40, -70, -95 dBm)
         listOf(-40, -70, -95).forEach { dbm ->
             val y = h * (1f - ((dbm + 100f) / 70f).coerceIn(0f, 1f))
             drawLine(gridColor, Offset(0f, y), Offset(w, y), strokeWidth = 1f)
@@ -403,7 +480,6 @@ fun SpectrumSettingsDialog(
     onLanguageChange: (AppLanguage) -> Unit,
     onThemeChange: (AppThemeMode) -> Unit,
     onDomainChange: (RegulatoryDomain) -> Unit,
-    onAnonymizeChange: (Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
     AlertDialog(
@@ -416,13 +492,13 @@ fun SpectrumSettingsDialog(
                     FilterChip(
                         selected = preferences.language == AppLanguage.PT_BR,
                         onClick = { onLanguageChange(AppLanguage.PT_BR) },
-                        label = { Text(stringResource(R.string.settings_lang_pt)) },
+                        label = { Text(stringResource(R.string.settings_lang_pt), maxLines = 1, softWrap = false) },
                         modifier = Modifier.testTag("settings_lang_pt")
                     )
                     FilterChip(
                         selected = preferences.language == AppLanguage.EN,
                         onClick = { onLanguageChange(AppLanguage.EN) },
-                        label = { Text(stringResource(R.string.settings_lang_en)) },
+                        label = { Text(stringResource(R.string.settings_lang_en), maxLines = 1, softWrap = false) },
                         modifier = Modifier.testTag("settings_lang_en")
                     )
                 }
@@ -433,17 +509,17 @@ fun SpectrumSettingsDialog(
                     FilterChip(
                         selected = preferences.themeMode == AppThemeMode.SYSTEM,
                         onClick = { onThemeChange(AppThemeMode.SYSTEM) },
-                        label = { Text(stringResource(R.string.settings_theme_system)) }
+                        label = { Text(stringResource(R.string.settings_theme_system), maxLines = 1, softWrap = false) }
                     )
                     FilterChip(
                         selected = preferences.themeMode == AppThemeMode.LIGHT,
                         onClick = { onThemeChange(AppThemeMode.LIGHT) },
-                        label = { Text(stringResource(R.string.settings_theme_light)) }
+                        label = { Text(stringResource(R.string.settings_theme_light), maxLines = 1, softWrap = false) }
                     )
                     FilterChip(
                         selected = preferences.themeMode == AppThemeMode.DARK,
                         onClick = { onThemeChange(AppThemeMode.DARK) },
-                        label = { Text(stringResource(R.string.settings_theme_dark)) }
+                        label = { Text(stringResource(R.string.settings_theme_dark), maxLines = 1, softWrap = false) }
                     )
                 }
 
@@ -454,26 +530,9 @@ fun SpectrumSettingsDialog(
                         FilterChip(
                             selected = preferences.regulatoryDomain == domain,
                             onClick = { onDomainChange(domain) },
-                            label = { Text(domain.code) }
+                            label = { Text(domain.code, maxLines = 1, softWrap = false) }
                         )
                     }
-                }
-
-                HorizontalDivider()
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = stringResource(R.string.hist_anonymize_mac),
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Switch(
-                        checked = preferences.anonymizeMacOnExport,
-                        onCheckedChange = onAnonymizeChange
-                    )
                 }
 
                 DisclaimerBanner(text = stringResource(R.string.settings_privacy_summary))
@@ -481,7 +540,7 @@ fun SpectrumSettingsDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.close))
+                Text(stringResource(R.string.close), maxLines = 1, softWrap = false)
             }
         }
     )

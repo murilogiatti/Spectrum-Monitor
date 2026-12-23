@@ -2,12 +2,12 @@
 <resources>
     <string name="app_name">Spectrum Monitor</string>
 
-    <!-- Navigation -->
-    <string name="nav_overview">Visão geral</string>
+    <!-- Navigation (concise labels so every item fits cleanly on phones & tablets) -->
+    <string name="nav_overview">Geral</string>
     <string name="nav_wifi">Wi-Fi</string>
+    <string name="nav_mobile">Móvel</string>
     <string name="nav_bluetooth">Bluetooth</string>
-    <string name="nav_diagnostics">Diagnóstico</string>
-    <string name="nav_history">Histórico</string>
+    <string name="nav_diagnostics">Testes</string>
 
     <!-- Common -->
     <string name="not_available_device">Não disponível neste dispositivo</string>
@@ -15,60 +15,66 @@
     <string name="hidden_ssid">&lt;Rede oculta&gt;</string>
     <string name="connected">Conectado</string>
     <string name="scan_now">Escanear</string>
-    <string name="scanning">Escaneando…</string>
+    <string name="scanning">Buscando…</string>
+    <string name="refresh">Atualizar</string>
     <string name="stop">Parar</string>
     <string name="start">Iniciar</string>
     <string name="cancel">Cancelar</string>
     <string name="close">Fechar</string>
     <string name="delete">Excluir</string>
-    <string name="save">Salvar</string>
-    <string name="settings">Configurações</string>
-    <string name="open_settings">Abrir configurações</string>
-    <string name="grant_permissions">Conceder permissões</string>
+    <string name="settings">Ajustes</string>
+    <string name="open_settings">Configurar</string>
+    <string name="grant_permissions">Permitir</string>
     <string name="all">Todas</string>
     <string name="estimate_badge">Estimativa</string>
     <string name="offline_local_badge">100% offline • Dados locais</string>
 
     <!-- Permissions & Hardware -->
     <string name="perm_wifi_title">Permissão para varredura Wi-Fi</string>
-    <string name="perm_wifi_rationale">O Android exige permissão de localização e dispositivos próximos para listar redes Wi-Fi. O Spectrum Monitor não coleta coordenadas GPS nem envia dados para servidores externos.</string>
+    <string name="perm_wifi_rationale">O Android exige permissão de localização e dispositivos próximos para listar redes Wi-Fi. O Spectrum Monitor não coleta coordenadas GPS nem envia dados para fora do aparelho.</string>
     <string name="perm_bt_title">Permissão para descoberta Bluetooth</string>
     <string name="perm_bt_rationale">Necessária para detectar dispositivos Bluetooth Classic e BLE, ler RSSI, UUIDs e dados públicos de advertising. Nenhum pareamento automático é realizado.</string>
+    <string name="perm_mobile_title">Permissão para rede móvel (SIM / eSIM)</string>
+    <string name="perm_mobile_rationale">Permite ler cada chip SIM ou eSIM ativo, tecnologia (4G/5G), banda, RSRP, RSRQ, SINR e células vizinhas diretamente do modem do dispositivo.</string>
     <string name="wifi_disabled_title">Wi-Fi desativado</string>
     <string name="wifi_disabled_desc">Ative o Wi-Fi nas configurações do sistema para coletar redes reais e diagnósticos de conexão.</string>
     <string name="bt_disabled_title">Bluetooth desativado</string>
     <string name="bt_disabled_desc">Ative o Bluetooth para escanear dispositivos Classic e Low Energy (BLE) próximos.</string>
     <string name="bt_unavailable_desc">Hardware Bluetooth não disponível neste dispositivo.</string>
     <string name="wifi_unavailable_desc">Hardware Wi-Fi não disponível neste dispositivo.</string>
+    <string name="mobile_unavailable_desc">Hardware de telefonia celular não disponível neste dispositivo.</string>
     <string name="throttle_status">Varreduras disponíveis: %1$d/4 (janela 2 min)</string>
-    <string name="throttle_limited">Limite do Android atingido • Próxima varredura ativa em %1$ds (usando cache)</string>
+    <string name="throttle_limited">Limite do Android atingido • Próxima em %1$ds (cache)</string>
     <string name="data_age_fresh">Atualizado há %1$ds</string>
     <string name="data_age_stale">Dados em cache (%1$ds) — podem estar desatualizados</string>
 
     <!-- Overview -->
-    <string name="overview_subtitle">Monitoramento local de radiofrequência e redes</string>
-    <string name="overview_wifi_nearby">Redes Wi-Fi próximas</string>
-    <string name="overview_bt_nearby">Dispositivos Bluetooth</string>
+    <string name="overview_subtitle">Monitoramento local de Wi-Fi, 4G/5G e Bluetooth</string>
+    <string name="overview_wifi_nearby">Redes Wi-Fi</string>
+    <string name="overview_mobile_active">Chips móveis</string>
+    <string name="overview_bt_nearby">Bluetooth</string>
     <string name="overview_current_conn">Conexão atual</string>
     <string name="overview_best_channels">Canais recomendados</string>
-    <string name="overview_coexistence_cta">Analisar coexistência em 2,4 GHz</string>
-    <string name="overview_no_wifi_conn">Sem conexão Wi-Fi ativa</string>
+    <string name="overview_coexistence_cta">Analisar 2,4 GHz</string>
+    <string name="overview_view_channels">Ver canais</string>
+    <string name="overview_no_wifi_conn">Sem Wi-Fi ativo</string>
     <string name="overview_hw_caps">Capacidades do hardware</string>
+    <string name="overview_band_chart_title">Distribuição Wi-Fi por banda e sinal</string>
 
-    <!-- Wi-Fi Tabs -->
+    <!-- Wi-Fi Tabs (concise so 4-way segmented buttons always fit cleanly) -->
     <string name="wifi_tab_networks">Redes</string>
     <string name="wifi_tab_channels">Canais</string>
-    <string name="wifi_tab_recommendations">Recomendações</string>
+    <string name="wifi_tab_recommendations">Melhor</string>
     <string name="wifi_tab_coexistence">2,4 GHz</string>
 
     <!-- Wi-Fi Scanner -->
     <string name="sort_by">Ordenar</string>
-    <string name="sort_rssi">Intensidade</string>
+    <string name="sort_rssi">Sinal</string>
     <string name="sort_freq">Frequência</string>
     <string name="sort_channel">Canal</string>
     <string name="sort_name">Nome</string>
-    <string name="sort_last_seen">Última detecção</string>
-    <string name="group_by_ssid">Agrupar por SSID</string>
+    <string name="sort_last_seen">Recente</string>
+    <string name="group_by_ssid">Agrupar SSID</string>
     <string name="ap_count_format">%1$d pontos de acesso</string>
     <string name="wifi_empty_title">Nenhuma rede Wi-Fi detectada</string>
     <string name="wifi_empty_desc">Toque em Escanear após conceder permissões e ativar o Wi-Fi do dispositivo.</string>
@@ -97,8 +103,9 @@
     <string name="graph_disclaimer">Representação baseada nas redes Wi-Fi detectadas (beacons/probes), e não em um analisador profissional de espectro de radiofrequência (RF).</string>
     <string name="graph_min_rssi_filter">Ocultar sinais abaixo de %1$d dBm</string>
     <string name="graph_temporal_title">Estabilidade temporal do sinal (dBm)</string>
-    <string name="graph_tap_hint">Toque em uma curva para inspecionar • Arraste para mover • Use + / − para zoom</string>
-    <string name="graph_dfs_legend">Faixa sombreada = canais DFS (sujeitos a detecção de radar)</string>
+    <string name="graph_tap_hint">Toque em uma curva para inspecionar • Arraste para mover • + / − zoom</string>
+    <string name="graph_dfs_legend">Faixa sombreada = canais DFS (sujeitos a radar)</string>
+    <string name="graph_channel_scores_title">Pontuação dos canais (0–100, maior = mais livre)</string>
 
     <!-- Recommendations -->
     <string name="rec_disclaimer">Classificação baseada em interferência estimada por sinais vizinhos, sobreposição de largura e estabilidade histórica. O Android não fornece medição direta de ocupação de airtime do canal.</string>
@@ -111,18 +118,44 @@
 
     <!-- Coexistence 2.4 GHz -->
     <string name="coex_title">Coexistência na banda de 2,4 GHz</string>
-    <string name="coex_disclaimer">Bluetooth Classic utiliza salto adaptativo de frequência (AFH em 79 canais de 1 MHz) e BLE usa 40 canais de 2 MHz (advertising em 2402, 2426 e 2480 MHz). A simples detecção de dispositivos não mede ocupação instantânea do espectro nem canais em tempo real.</string>
+    <string name="coex_disclaimer">Bluetooth Classic utiliza salto adaptativo de frequência (AFH em 79 canais de 1 MHz) e BLE usa 40 canais de 2 MHz (advertising em 2402, 2426 e 2480 MHz). A simples detecção não mede ocupação instantânea do espectro.</string>
     <string name="coex_wifi_24">Redes Wi-Fi 2,4 GHz</string>
     <string name="coex_bt_classic">Bluetooth Classic</string>
     <string name="coex_bt_ble">Bluetooth LE (BLE)</string>
     <string name="coex_recommendations">Recomendações de coexistência</string>
 
+    <!-- Mobile Cellular (4G / 5G / SIM / eSIM) -->
+    <string name="mobile_title">Conexão móvel (4G / 5G)</string>
+    <string name="mobile_disclaimer">Dados coletados diretamente do modem celular do aparelho (TelephonyManager / SubscriptionManager). Alguns fabricantes restringem células vizinhas ou largura de banda sem privilégios de operadora.</string>
+    <string name="mobile_no_sim_title">Nenhum SIM ou eSIM ativo detectado</string>
+    <string name="mobile_no_sim_desc">Insira um chip físico ou ative um perfil eSIM e conceda permissão de telefone/localização para ler telemetria 4G/5G.</string>
+    <string name="mobile_esim_badge">eSIM</string>
+    <string name="mobile_physical_sim_badge">SIM Físico</string>
+    <string name="mobile_active_data_badge">Dados ativos</string>
+    <string name="mobile_roaming_badge">Roaming</string>
+    <string name="mobile_rf_gauges_title">Medidores RF em tempo real</string>
+    <string name="mobile_history_chart_title">Histórico RF ao vivo (RSRP / RSRQ / SINR)</string>
+    <string name="mobile_cells_chart_title">Célula servidora vs células vizinhas (RSRP dBm)</string>
+    <string name="mobile_serving_cell">Célula servidora</string>
+    <string name="mobile_neighbor_cells">Células vizinhas</string>
+    <string name="mobile_data_link">Enlace de dados celular</string>
+    <string name="mobile_carrier">Operadora</string>
+    <string name="mobile_network_type">Tecnologia</string>
+    <string name="mobile_mcc_mnc">MCC / MNC</string>
+    <string name="mobile_band_freq">Banda / Frequência</string>
+    <string name="mobile_channel_arfcn">Canal (EARFCN / NR-ARFCN)</string>
+    <string name="mobile_pci">PCI</string>
+    <string name="mobile_tac_ci">TAC / Cell ID</string>
+    <string name="mobile_bandwidth">Largura de banda</string>
+    <string name="mobile_timing_advance">Timing Advance / CQI</string>
+    <string name="mobile_est_bw">Banda estimada (OS)</string>
+
     <!-- Bluetooth -->
-    <string name="bt_scan_ble">Escanear BLE</string>
-    <string name="bt_scan_classic">Descoberta Classic</string>
-    <string name="bt_stop_scan">Parar busca</string>
+    <string name="bt_scan_ble">Buscar BLE</string>
+    <string name="bt_scan_classic">Classic</string>
+    <string name="bt_stop_scan">Parar BLE</string>
     <string name="bt_filter_all">Todos</string>
-    <string name="bt_random_addr_badge">Endereço aleatório/rotativo</string>
+    <string name="bt_random_addr_badge">Endereço aleatório</string>
     <string name="bt_random_addr_note">Este dispositivo anuncia um endereço Bluetooth aleatório (privacidade). Endereços rotativos não indicam necessariamente dispositivos físicos distintos e não são usados para rastreamento.</string>
     <string name="bt_empty_title">Nenhum dispositivo Bluetooth detectado</string>
     <string name="bt_empty_desc">Inicie a varredura BLE ou a descoberta Bluetooth Classic após conceder permissões.</string>
@@ -133,22 +166,23 @@
     <string name="bt_bond_none">Não pareado</string>
     <string name="bt_service_uuids">UUIDs de serviços anunciados</string>
     <string name="bt_adv_data">Dados públicos de advertising</string>
+    <string name="bt_chart_title">Sinal dos dispositivos Bluetooth (RSSI dBm)</string>
     <string name="bt_category_smartphone">Smartphone</string>
-    <string name="bt_category_headphones">Fone de ouvido / Áudio</string>
-    <string name="bt_category_smartwatch">Smartwatch / Vestível</string>
-    <string name="bt_category_tv">Televisor / Mídia</string>
+    <string name="bt_category_headphones">Fone / Áudio</string>
+    <string name="bt_category_smartwatch">Smartwatch</string>
+    <string name="bt_category_tv">TV / Mídia</string>
     <string name="bt_category_computer">Computador</string>
-    <string name="bt_category_gamepad">Controle de videogame</string>
-    <string name="bt_category_iot">Dispositivo IoT</string>
+    <string name="bt_category_gamepad">Controle</string>
+    <string name="bt_category_iot">IoT</string>
     <string name="bt_category_beacon">Beacon</string>
-    <string name="bt_category_unknown">Dispositivo desconhecido</string>
+    <string name="bt_category_unknown">Desconhecido</string>
 
     <!-- Diagnostics -->
     <string name="diag_tab_connection">Conexão</string>
-    <string name="diag_tab_benchmark">Benchmark LAN</string>
-    <string name="diag_tab_calculator">Calculadora</string>
+    <string name="diag_tab_benchmark">Benchmark</string>
+    <string name="diag_tab_calculator">Cálculo</string>
     <string name="diag_phy_vs_real_note">Atenção: A taxa PHY negociada (TX/RX) representa a modulação bruta da camada física do link Wi-Fi e é sempre superior à velocidade real de transferência de dados (throughput TCP/UDP).</string>
-    <string name="diag_test_gateway">Testar latência do gateway</string>
+    <string name="diag_test_gateway">Testar ping</string>
     <string name="diag_local_ip">IP local</string>
     <string name="diag_gateway">Gateway</string>
     <string name="diag_dns">Servidores DNS</string>
@@ -158,22 +192,24 @@
     <string name="diag_latency">Latência (média)</string>
     <string name="diag_jitter">Jitter</string>
     <string name="diag_packet_loss">Perda de pacotes</string>
+    <string name="diag_dual_chart_title">Qualidade do link ao vivo (RSSI + PHY Mbps)</string>
 
     <!-- LAN Benchmark -->
     <string name="bench_manual_warning">Os testes de transferência são iniciados manualmente e devem ser executados apenas contra equipamentos da sua rede local autorizados por você.</string>
-    <string name="bench_host_label">Endereço IP local do servidor</string>
+    <string name="bench_host_label">IP local do servidor</string>
     <string name="bench_port_label">Porta</string>
     <string name="bench_duration_label">Duração (segundos)</string>
     <string name="bench_protocol_label">Protocolo / Modo</string>
     <string name="bench_direction_label">Sentido</string>
-    <string name="bench_dir_upload">Upload (Envio)</string>
-    <string name="bench_dir_download">Download (Recepção)</string>
-    <string name="bench_dir_bidir">Bidirecional</string>
-    <string name="bench_run_transfer">Executar teste de transferência</string>
-    <string name="bench_run_latency">Testar apenas latência</string>
-    <string name="bench_peer_server_title">Servidor local integrado (Peer LAN)</string>
-    <string name="bench_peer_server_desc">Ative em outro dispositivo com Spectrum Monitor na mesma rede local para testar TCP/UDP sem precisar de um PC.</string>
-    <string name="bench_saved_results">Resultados salvos (comparação de larguras)</string>
+    <string name="bench_dir_upload">Upload</string>
+    <string name="bench_dir_download">Download</string>
+    <string name="bench_dir_bidir">Ambos</string>
+    <string name="bench_run_transfer">Iniciar teste</string>
+    <string name="bench_run_latency">Ping</string>
+    <string name="bench_peer_server_title">Servidor local (Peer LAN)</string>
+    <string name="bench_peer_server_desc">Ative em outro aparelho na mesma rede local para testar TCP/UDP sem precisar de PC.</string>
+    <string name="bench_saved_results">Comparativo salvo (larguras)</string>
+    <string name="bench_chart_title">Comparativo de throughput salvo (Mbps)</string>
 
     <!-- Calculator -->
     <string name="calc_title">Calculadora de desempenho Wi-Fi</string>
@@ -183,39 +219,21 @@
     <string name="calc_efficiency">Eficiência estimada do protocolo (%1$d%%)</string>
     <string name="calc_file_size">Tamanho do arquivo (MB)</string>
     <string name="calc_topology">Topologia da rede</string>
-    <string name="calc_topo_same_channel">Mesmo canal e frequência Wi-Fi (1 / (1/R1 + 1/R2))</string>
+    <string name="calc_topo_same_channel">Mesmo canal Wi-Fi (1 / (1/R1 + 1/R2))</string>
     <string name="calc_topo_indep_bands">Bandas Wi-Fi independentes (min(R1, R2))</string>
-    <string name="calc_topo_one_eth">Um dispositivo em Ethernet + um em Wi-Fi</string>
-    <string name="calc_topo_both_eth">Ambos conectados via Ethernet</string>
-    <string name="calc_theoretical_combined">Velocidade teórica combinada (estimativa)</string>
+    <string name="calc_topo_one_eth">1 dispositivo Ethernet + 1 Wi-Fi</string>
+    <string name="calc_topo_both_eth">Ambos via Ethernet</string>
+    <string name="calc_theoretical_combined">Velocidade teórica combinada</string>
     <string name="calc_estimated_real">Velocidade real estimada</string>
-    <string name="calc_estimated_time">Tempo estimado de transferência</string>
-    <string name="calc_topology_comparison">Comparação entre topologias (estimativa)</string>
-
-    <!-- History & Sessions -->
-    <string name="hist_new_session">Nova sessão de monitoramento</string>
-    <string name="hist_session_name">Nome do ambiente / sessão</string>
-    <string name="hist_duration_min">Duração configurada (min)</string>
-    <string name="hist_bg_mode">Permitir monitoramento em segundo plano (notificação visível)</string>
-    <string name="hist_start_session">Iniciar sessão</string>
-    <string name="hist_stop_session">Encerrar sessão</string>
-    <string name="hist_active_session">Sessão em andamento</string>
-    <string name="hist_anonymize_mac">Anonimizar endereços MAC/BSSID na exportação</string>
-    <string name="hist_export_csv">Exportar CSV</string>
-    <string name="hist_export_json">Exportar JSON</string>
-    <string name="hist_export_pdf">Exportar PDF</string>
-    <string name="hist_compare_sessions">Comparar sessões</string>
-    <string name="hist_clear_all">Apagar todos os dados</string>
-    <string name="hist_clear_confirm">Tem certeza de que deseja apagar permanentemente todas as sessões, observações e resultados de benchmark armazenados localmente?</string>
-    <string name="hist_empty">Nenhuma sessão gravada ainda. Inicie uma sessão para registrar variações de sinal, canal, largura de banda e alcance ao longo do tempo.</string>
-    <string name="hist_range_events_note">Entradas e saídas do alcance de recepção são registradas estritamente por sinal de rádio, sem inferir localização ou identidade pessoal.</string>
+    <string name="calc_estimated_time">Tempo estimado</string>
+    <string name="calc_topology_comparison">Comparativo visual de topologias (estimativa)</string>
 
     <!-- Settings Dialog -->
     <string name="settings_language">Idioma</string>
-    <string name="settings_lang_pt">Português (Brasil)</string>
+    <string name="settings_lang_pt">Português</string>
     <string name="settings_lang_en">English</string>
     <string name="settings_theme">Tema</string>
-    <string name="settings_theme_system">Automático (sistema)</string>
+    <string name="settings_theme_system">Auto</string>
     <string name="settings_theme_light">Claro</string>
     <string name="settings_theme_dark">Escuro</string>
     <string name="settings_privacy_summary">Privacidade: zero coleta de GPS, zero nuvem, zero telemetria, zero captura de pacotes de terceiros.</string>

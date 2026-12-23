@@ -65,8 +65,11 @@ import com.example.domain.model.SsidGroup
 import com.example.domain.model.WifiBand
 import com.example.domain.model.WifiNetwork
 import com.example.domain.model.WifiSortOption
+import com.example.ui.components.ChannelScoreBarChart
 import com.example.ui.components.ChannelSpectrumCanvas
 import com.example.ui.components.DisclaimerBanner
+import com.example.ui.components.FitButton
+import com.example.ui.components.FitOutlinedButton
 import com.example.ui.components.GradeBadge
 import com.example.ui.components.HardwareStatusBanner
 import com.example.ui.components.KeyValueRow
@@ -131,7 +134,13 @@ fun WifiScreen(
                     shape = SegmentedButtonDefaults.itemShape(index = index, count = tabs.size),
                     modifier = Modifier.testTag("wifi_subtab_${tab.name.lowercase()}")
                 ) {
-                    Text(text = label, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
+                    Text(
+                        text = label,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.labelSmall
+                    )
                 }
             }
         }
@@ -257,17 +266,13 @@ private fun WifiNetworksSubScreen(
                                 )
                             }
                         }
-                        Button(
+                        FitButton(
+                            text = if (wifiState.isScanning) stringResource(R.string.scanning) else stringResource(R.string.scan_now),
+                            icon = Icons.Outlined.Refresh,
                             onClick = onScanWifi,
                             enabled = wifiState.hasPermission && wifiState.hardware.isWifiEnabled,
                             modifier = Modifier.testTag("wifi_scan_button")
-                        ) {
-                            Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Text(
-                                text = if (wifiState.isScanning) stringResource(R.string.scanning) else stringResource(R.string.scan_now),
-                                modifier = Modifier.padding(start = 6.dp)
-                            )
-                        }
+                        )
                     }
 
                     // Band chips
@@ -299,17 +304,12 @@ private fun WifiNetworksSubScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box {
-                            OutlinedButton(
+                            FitOutlinedButton(
+                                text = "${stringResource(R.string.sort_by)}: ${sortLabel(sortOption)}",
+                                icon = Icons.Outlined.Sort,
                                 onClick = { sortMenuExpanded = true },
                                 modifier = Modifier.testTag("wifi_sort_button")
-                            ) {
-                                Icon(Icons.Outlined.Sort, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Text(
-                                    text = "${stringResource(R.string.sort_by)}: ${sortLabel(sortOption)}",
-                                    modifier = Modifier.padding(start = 6.dp),
-                                    style = MaterialTheme.typography.labelMedium
-                                )
-                            }
+                            )
                             DropdownMenu(expanded = sortMenuExpanded, onDismissRequest = { sortMenuExpanded = false }) {
                                 WifiSortOption.entries.forEach { opt ->
                                     DropdownMenuItem(
@@ -776,6 +776,9 @@ private fun WifiRecommendationsSubScreen(
                 )
             }
         } else {
+            item {
+                ChannelScoreBarChart(recommendations = list)
+            }
             items(list, key = { "${it.band}_${it.channel}" }) { rec ->
                 Card(
                     modifier = Modifier.fillMaxWidth(),

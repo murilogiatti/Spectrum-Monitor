@@ -1,12 +1,8 @@
 package com.example
 
-import com.example.data.db.BluetoothObservationEntity
-import com.example.data.db.MonitoringSessionEntity
-import com.example.data.db.WifiObservationEntity
-import com.example.data.export.ReportExporter
 import com.example.data.hardware.ConnectionDiagnosticsManager
 import com.example.data.hardware.ScanThrottleTracker
-import com.example.data.repository.SpectrumRepository
+import com.example.domain.engine.CellularBandMath
 import com.example.domain.engine.ChannelRecommendationEngine
 import com.example.domain.engine.CoexistenceAnalyzer
 import com.example.domain.engine.OuiDatabase
@@ -17,6 +13,7 @@ import com.example.domain.model.BluetoothCategory
 import com.example.domain.model.BluetoothDeviceInfo
 import com.example.domain.model.BluetoothTech
 import com.example.domain.model.BondStatus
+import com.example.domain.model.ChannelGrade
 import com.example.domain.model.NetworkTopology
 import com.example.domain.model.RegulatoryDomain
 import com.example.domain.model.SignalSample
@@ -27,6 +24,7 @@ import com.example.domain.model.WifiStandard
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -83,6 +81,53 @@ class SpectrumAlgorithmsUnitTest {
         assertEquals("WPA3-SAE", WifiChannelMath.parseSecurity("[SAE-CCMP][ESS]"))
         assertEquals("WPA2-PSK", WifiChannelMath.parseSecurity("[WPA2-PSK-CCMP][ESS]"))
         assertEquals("Aberta (Open)", WifiChannelMath.parseSecurity("[ESS]"))
+    }
+
+    @Test
+    fun `cellular 4G LTE EARFCN and 5G NR-ARFCN band math and RSRP grading are accurate`() {
+        // LTE B3 (1800 MHz): EARFCN 1300 -> 1805 + 0.1 * 100 = 1815.0 MHz
+        val b3 = CellularBandMath.earfcnToBandAndFreq(1300)
+        assertNotNull(b3)
+        assertEquals("B3", b3!!.bandName)
+        assertEquals(1815.0, b3.frequencyMhz, 0.05)
+
+        // LTE B7 (2600 MHz): EARFCN 2850 -> 2620 + 0.1 * 100 = 2630.0 MHz
+        val b7 = CellularBandMath.earfcnToBandAndFreq(2850)
+        assertNotNull(b7)
+        assertEquals("B7", b7!!.bandName)
+        assertEquals(2630.0, b7.frequencyMhz, 0.05)
+
+        // LTE B28 (700 MHz APT Brazil): EARFCN 9410 -> 758 + 0.1 * 200 = 778.0 MHz
+        val b28 = CellularBandMath.earfcnToBandAndFreq(9410)
+        assertNotNull(b28)
+        assertEquals("B28", b28!!.bandName)
+        assertEquals(778.0, b28.frequencyMhz, 0.05)
+
+        // 5G NR n78 (3500 MHz Brazil): NR-ARFCN 633334 -> 3000 + 33334 * 0.015 = 3500.0 MHz
+        val n78 = CellularBandMath.nrArfcnToBandAndFreq(633334)
+        assertNotNull(n78)
+        assertEquals("n78", n78!!.bandName)
+        assertEquals(3500.0, n78.frequencyMhz, 0.1)
+
+        // 5G NR n28 (700 MHz): NR-ARFCN 154000 -> 770.0 MHz
+        val n28 = CellularBandMath.nrArfcnToBandAndFreq(154000)
+        assertNotNull(n28)
+        assertEquals("n28", n28!!.bandName)
+        assertEquals(770.0, n28.frequencyMhz, 0.1)
+
+        // 5G NR FR2 mmWave n258 (26 GHz)
+        val n258 = CellularBandMath.nrArfcnToBandAndFreq(2054167)
+        assertNotNull(n258)
+        assertEquals("n258", n258!!.bandName)
+        assertTrue(n258.frequencyMhz > 26000.0)
+
+        // RSRP grading & normalization
+        assertEquals(ChannelGrade.EXCELLENT, CellularBandMath.gradeRsrp(-78))
+        assertEquals(ChannelGrade.GOOD, CellularBandMath.gradeRsrp(-92))
+        assertEquals(ChannelGrade.FAIR, CellularBandMath.gradeRsrp(-106))
+        assertEquals(ChannelGrade.CONGESTED, CellularBandMath.gradeRsrp(-118))
+        assertEquals(1.0f, CellularBandMath.rsrpToNormalized(-60), 0.01f)
+        assertEquals(0.0f, CellularBandMath.rsrpToNormalized(-130), 0.01f)
     }
 
     @Test
@@ -217,31 +262,6 @@ class SpectrumAlgorithmsUnitTest {
         val latency = ConnectionDiagnosticsManager.buildStatsFromRtts("192.168.1.1", 4, listOf(2.0, 4.0, 2.0), "ICMP")
         assertEquals(25.0, latency.packetLossPercent, 0.1)
         assertEquals(2.0, latency.jitterMs ?: 0.0, 0.1)
-    }
-
-    @Test
-    fun `session analytics and csv json export honor mac anonymization`() {
-        val session = MonitoringSessionEntity(1L, "Sala", "Casa", 1000L, 200_000L, 10, false, false)
-        val wifiObs = listOf(
-            WifiObservationEntity(1, 1L, "04:18:D6:11:22:33", "MinhaRede", "Ubiquiti", "5 GHz", 5180, 36, 42, 80, -60, "Wi-Fi 6", "WPA3-SAE", 1000L),
-            WifiObservationEntity(2, 1L, "04:18:D6:11:22:33", "MinhaRede", "Ubiquiti", "5 GHz", 5220, 44, 42, 40, -50, "Wi-Fi 6", "WPA3-SAE", 50_000L)
-        )
-        val btObs = listOf(
-            BluetoothObservationEntity(1, 1L, "AA:BB:CC:DD:EE:FF", false, "Fone", "Sony", "HEADPHONES", "Classic", -70, null, "BONDED", "", 2000L)
-        )
-        val analytics = SpectrumRepository.computeAnalytics(session, wifiObs, btObs)
-        assertEquals(1, analytics.channelChangesCount)
-        assertEquals(1, analytics.widthChangesCount)
-        assertEquals(-60, analytics.wifiSummaries.first().minRssi)
-        assertEquals(-50, analytics.wifiSummaries.first().maxRssi)
-
-        val csvAnon = ReportExporter.buildCsv(analytics, anonymizeMac = true)
-        assertFalse(csvAnon.contains("04:18:D6:11:22:33"))
-        assertTrue(csvAnon.contains("ANON:"))
-
-        val jsonPlain = ReportExporter.buildJson(analytics, anonymizeMac = false)
-        assertTrue(jsonPlain.contains("04:18:D6:11:22:33"))
-        assertTrue(jsonPlain.contains("MinhaRede"))
     }
 
     private fun fakeWifi(

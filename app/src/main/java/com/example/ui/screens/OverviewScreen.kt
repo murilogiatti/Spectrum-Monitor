@@ -15,14 +15,13 @@ import androidx.compose.material.icons.outlined.Bluetooth
 import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.Radar
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.SignalCellularAlt
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.Wifi
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -38,7 +37,10 @@ import com.example.domain.model.AppLanguage
 import com.example.domain.model.ChannelRecommendation
 import com.example.domain.model.CoexistenceSummary
 import com.example.domain.model.ConnectionDiagnostics
+import com.example.domain.model.MobileNetworkState
 import com.example.domain.model.WifiBand
+import com.example.ui.components.FitButton
+import com.example.ui.components.FitOutlinedButton
 import com.example.ui.components.GradeBadge
 import com.example.ui.components.HardwareStatusBanner
 import com.example.ui.components.KeyValueRow
@@ -46,12 +48,15 @@ import com.example.ui.components.MetricCard
 import com.example.ui.components.PermissionPromptCard
 import com.example.ui.components.SignalPill
 import com.example.ui.components.SmallTagBadge
+import com.example.ui.components.WifiBandDistributionChart
+import com.example.ui.components.cellularRsrpColor
 import com.example.ui.components.signalColorForDbm
 import com.example.ui.theme.SpectrumColors
 
 @Composable
 fun OverviewScreen(
     wifiState: WifiScannerState,
+    mobileState: MobileNetworkState,
     btState: BluetoothScannerState,
     diagnostics: ConnectionDiagnostics,
     recommendations: Map<WifiBand, List<ChannelRecommendation>>,
@@ -59,10 +64,12 @@ fun OverviewScreen(
     language: AppLanguage,
     isWideScreen: Boolean,
     onRequestWifiPermissions: () -> Unit,
+    onRequestMobilePermissions: () -> Unit,
     onRequestBtPermissions: () -> Unit,
     onOpenWifiSettings: () -> Unit,
     onOpenBtSettings: () -> Unit,
     onScanWifi: () -> Unit,
+    onOpenMobile: () -> Unit,
     onOpenCoexistence: () -> Unit,
     onOpenWifiRecommendations: () -> Unit,
     modifier: Modifier = Modifier
@@ -71,6 +78,7 @@ fun OverviewScreen(
     val best24 = recommendations[WifiBand.BAND_2_4_GHZ]?.firstOrNull()
     val best5 = recommendations[WifiBand.BAND_5_GHZ]?.firstOrNull()
     val best6 = recommendations[WifiBand.BAND_6_GHZ]?.firstOrNull()
+    val primarySim = mobileState.activeSims.firstOrNull { it.isDefaultData } ?: mobileState.activeSims.firstOrNull()
 
     LazyColumn(
         modifier = modifier
@@ -83,7 +91,7 @@ fun OverviewScreen(
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -98,17 +106,13 @@ fun OverviewScreen(
                         modifier = Modifier.padding(top = 4.dp)
                     )
                 }
-                Button(
+                FitButton(
+                    text = if (wifiState.isScanning) stringResource(R.string.scanning) else stringResource(R.string.scan_now),
+                    icon = Icons.Outlined.Refresh,
                     onClick = onScanWifi,
                     enabled = wifiState.hasPermission && wifiState.hardware.isWifiEnabled,
                     modifier = Modifier.testTag("overview_scan_button")
-                ) {
-                    Icon(Icons.Outlined.Refresh, contentDescription = null)
-                    Text(
-                        text = if (wifiState.isScanning) stringResource(R.string.scanning) else stringResource(R.string.scan_now),
-                        modifier = Modifier.padding(start = 6.dp)
-                    )
-                }
+                )
             }
         }
 
@@ -139,6 +143,18 @@ fun OverviewScreen(
                     description = stringResource(R.string.wifi_disabled_desc),
                     actionLabel = stringResource(R.string.open_settings),
                     onActionClick = onOpenWifiSettings
+                )
+            }
+        }
+
+        if (mobileState.hasTelephonyHardware && !mobileState.hasPhoneStatePermission) {
+            item {
+                PermissionPromptCard(
+                    title = stringResource(R.string.perm_mobile_title),
+                    rationale = stringResource(R.string.perm_mobile_rationale),
+                    buttonLabel = stringResource(R.string.grant_permissions),
+                    onGrantClick = onRequestMobilePermissions,
+                    testTag = "overview_grant_mobile_perm"
                 )
             }
         }
@@ -180,6 +196,16 @@ fun OverviewScreen(
             val wifi6Count = wifiState.networks.count { it.band == WifiBand.BAND_6_GHZ }
             val wifiSub = "2,4G: $wifi24Count • 5G: $wifi5Count • 6G: $wifi6Count"
 
+            val mobileVal = primarySim?.generation?.label ?: "${mobileState.activeSims.size} SIM"
+            val mobileSub = if (mobileState.activeSims.isEmpty()) {
+                stringResource(R.string.mobile_no_sim_title)
+            } else {
+                mobileState.activeSims.joinToString(" • ") { s ->
+                    val kind = if (s.isEmbeddedEsim) "eSIM" else "SIM${s.slotIndex + 1}"
+                    "$kind ${s.carrierName}"
+                }
+            }
+
             val btSub = "Classic: ${coexistence.btClassicCount} • BLE: ${coexistence.bleCount}"
             val connVal = if (diagnostics.isConnectedWifi) {
                 diagnostics.rssiDbm?.let { "$it dBm" } ?: stringResource(R.string.connected)
@@ -194,13 +220,6 @@ fun OverviewScreen(
                 stringResource(R.string.overview_no_wifi_conn)
             }
 
-            val bestChVal = best5?.let { "Ch ${it.channel}" } ?: best24?.let { "Ch ${it.channel}" } ?: "—"
-            val bestChSub = buildString {
-                best24?.let { append("2,4G: Ch ${it.channel}  ") }
-                best5?.let { append("5G: Ch ${it.channel}") }
-                best6?.let { append("  6G: Ch ${it.channel}") }
-            }.ifBlank { na }
-
             if (isWideScreen) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -212,6 +231,14 @@ fun OverviewScreen(
                         subtitle = wifiSub,
                         icon = Icons.Outlined.Wifi,
                         accent = SpectrumColors.Band24,
+                        modifier = Modifier.weight(1f)
+                    )
+                    MetricCard(
+                        title = stringResource(R.string.overview_mobile_active),
+                        value = mobileVal,
+                        subtitle = mobileSub,
+                        icon = Icons.Outlined.SignalCellularAlt,
+                        accent = cellularRsrpColor(primarySim?.rsrpDbm),
                         modifier = Modifier.weight(1f)
                     )
                     MetricCard(
@@ -230,14 +257,6 @@ fun OverviewScreen(
                         accent = signalColorForDbm(diagnostics.rssiDbm),
                         modifier = Modifier.weight(1f)
                     )
-                    MetricCard(
-                        title = stringResource(R.string.overview_best_channels),
-                        value = bestChVal,
-                        subtitle = bestChSub,
-                        icon = Icons.Outlined.Radar,
-                        accent = SpectrumColors.Band5,
-                        modifier = Modifier.weight(1f)
-                    )
                 }
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -251,6 +270,16 @@ fun OverviewScreen(
                             modifier = Modifier.weight(1f)
                         )
                         MetricCard(
+                            title = stringResource(R.string.overview_mobile_active),
+                            value = mobileVal,
+                            subtitle = mobileSub,
+                            icon = Icons.Outlined.SignalCellularAlt,
+                            accent = cellularRsrpColor(primarySim?.rsrpDbm),
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        MetricCard(
                             title = stringResource(R.string.overview_bt_nearby),
                             value = btState.devices.size.toString(),
                             subtitle = btSub,
@@ -258,8 +287,6 @@ fun OverviewScreen(
                             accent = SpectrumColors.BluetoothBle,
                             modifier = Modifier.weight(1f)
                         )
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         MetricCard(
                             title = stringResource(R.string.overview_current_conn),
                             value = connVal,
@@ -268,20 +295,82 @@ fun OverviewScreen(
                             accent = signalColorForDbm(diagnostics.rssiDbm),
                             modifier = Modifier.weight(1f)
                         )
-                        MetricCard(
-                            title = stringResource(R.string.overview_best_channels),
-                            value = bestChVal,
-                            subtitle = bestChSub,
-                            icon = Icons.Outlined.Radar,
-                            accent = SpectrumColors.Band5,
-                            modifier = Modifier.weight(1f)
-                        )
                     }
                 }
             }
         }
 
-        // Current connection summary card
+        // Visual Band & Signal Distribution Chart
+        item {
+            WifiBandDistributionChart(networks = wifiState.networks)
+        }
+
+        // Active Mobile SIM / eSIM Snapshot Card
+        if (mobileState.hasTelephonyHardware) {
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = stringResource(R.string.mobile_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.weight(1f)
+                            )
+                            FitOutlinedButton(
+                                text = stringResource(R.string.nav_mobile),
+                                trailingIcon = Icons.AutoMirrored.Outlined.ArrowForward,
+                                onClick = onOpenMobile,
+                                modifier = Modifier.testTag("overview_open_mobile_btn")
+                            )
+                        }
+                        if (mobileState.activeSims.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.mobile_no_sim_title),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        } else {
+                            mobileState.activeSims.forEach { sim ->
+                                val kind = if (sim.isEmbeddedEsim) {
+                                    stringResource(R.string.mobile_esim_badge)
+                                } else {
+                                    stringResource(R.string.mobile_physical_sim_badge)
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "Slot ${sim.slotIndex + 1} • ${sim.carrierName} ($kind)",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                        Text(
+                                            text = "${sim.generation.label} • ${sim.servingCell?.bandLabel ?: sim.dataNetworkTypeName}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    SignalPill(rssiDbm = sim.rsrpDbm, isCellularRsrp = true)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Current Wi-Fi connection summary card
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -345,11 +434,14 @@ fun OverviewScreen(
                     ) {
                         Text(
                             text = stringResource(R.string.overview_best_channels),
-                            style = MaterialTheme.typography.titleMedium
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.weight(1f)
                         )
-                        OutlinedButton(onClick = onOpenWifiRecommendations) {
-                            Text(stringResource(R.string.wifi_tab_recommendations))
-                        }
+                        FitOutlinedButton(
+                            text = stringResource(R.string.overview_view_channels),
+                            icon = Icons.Outlined.Radar,
+                            onClick = onOpenWifiRecommendations
+                        )
                     }
                     listOfNotNull(best24, best5, best6).forEach { rec ->
                         Row(
@@ -390,7 +482,11 @@ fun OverviewScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(stringResource(R.string.coex_title), style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = stringResource(R.string.coex_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.weight(1f)
+                        )
                         GradeBadge(grade = coexistence.riskLevel)
                     }
                     Text(
@@ -402,17 +498,12 @@ fun OverviewScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    OutlinedButton(
+                    FitOutlinedButton(
+                        text = stringResource(R.string.overview_coexistence_cta),
+                        trailingIcon = Icons.AutoMirrored.Outlined.ArrowForward,
                         onClick = onOpenCoexistence,
                         modifier = Modifier.testTag("overview_coexistence_button")
-                    ) {
-                        Text(stringResource(R.string.overview_coexistence_cta))
-                        Icon(
-                            Icons.AutoMirrored.Outlined.ArrowForward,
-                            contentDescription = null,
-                            modifier = Modifier.padding(start = 6.dp)
-                        )
-                    }
+                    )
                 }
             }
         }
@@ -439,6 +530,7 @@ fun OverviewScreen(
                     KeyValueRow("Wi-Fi 6 (802.11ax)", boolStr(wifiState.hardware.supportsWifi6))
                     KeyValueRow("Wi-Fi 7 (802.11be)", boolStr(wifiState.hardware.supportsWifi7))
                     KeyValueRow("Bluetooth LE (BLE)", boolStr(btState.hasBleHardware))
+                    KeyValueRow("Telefonia (SIM / eSIM)", boolStr(mobileState.hasTelephonyHardware))
                 }
             }
         }

@@ -280,6 +280,86 @@ enum class AppThemeMode {
 data class AppPreferences(
     val language: AppLanguage = AppLanguage.PT_BR,
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
-    val regulatoryDomain: RegulatoryDomain = RegulatoryDomain.BR,
-    val anonymizeMacOnExport: Boolean = true
+    val regulatoryDomain: RegulatoryDomain = RegulatoryDomain.BR
+)
+
+enum class CellularGeneration(val label: String) {
+    NR_5G_SA("5G SA"),
+    NR_5G_NSA("5G NSA"),
+    LTE_4G_PLUS("4G+ (LTE-A)"),
+    LTE_4G("4G (LTE)"),
+    WCDMA_3G("3G (UMTS/HSPA)"),
+    GSM_2G("2G (GSM/EDGE)"),
+    UNKNOWN("Desconhecido")
+}
+
+data class CellularRfSample(
+    val timestampMs: Long,
+    val rsrpDbm: Int?,
+    val rsrqDb: Int?,
+    val sinrDb: Int?
+)
+
+data class CellTowerInfo(
+    val isRegistered: Boolean,
+    val technology: String, // "5G NR", "4G LTE", "3G WCDMA", "2G GSM"
+    val pci: Int?,
+    val arfcn: Int?,
+    val bandLabel: String?,
+    val frequencyMhz: Double?,
+    val bandwidthKhz: Int?,
+    val rsrpDbm: Int?,
+    val rsrqDb: Int?,
+    val sinrDb: Int?,
+    val cqi: Int?,
+    val timingAdvance: Int?,
+    val tac: Int?,
+    val cellId: Long?
+)
+
+data class CellularDataLink(
+    val isActiveCellularData: Boolean,
+    val localIps: List<String>,
+    val dnsServers: List<String>,
+    val downstreamKbps: Int?,
+    val upstreamKbps: Int?,
+    val isMetered: Boolean
+)
+
+data class SimCellularInfo(
+    val subscriptionId: Int,
+    val slotIndex: Int, // 0-based -> Slot 1, Slot 2
+    val isEmbeddedEsim: Boolean,
+    val displayName: String,
+    val carrierName: String,
+    val mcc: String?,
+    val mnc: String?,
+    val isDefaultData: Boolean,
+    val isDefaultVoice: Boolean,
+    val isRoaming: Boolean,
+    val generation: CellularGeneration,
+    val dataNetworkTypeName: String,
+    val rsrpDbm: Int?,
+    val rsrqDb: Int?,
+    val sinrDb: Int?,
+    val signalLevel0To4: Int?,
+    val servingCell: CellTowerInfo?,
+    val neighborCells: List<CellTowerInfo>,
+    val rfHistory: List<CellularRfSample>
+)
+
+data class MobileNetworkState(
+    val hasTelephonyHardware: Boolean = true,
+    val hasPhoneStatePermission: Boolean = false,
+    val hasLocationPermission: Boolean = false,
+    val activeSims: List<SimCellularInfo> = emptyList(),
+    val dataLink: CellularDataLink = CellularDataLink(
+        isActiveCellularData = false,
+        localIps = emptyList(),
+        dnsServers = emptyList(),
+        downstreamKbps = null,
+        upstreamKbps = null,
+        isMetered = true
+    ),
+    val lastUpdatedMs: Long = 0L
 )

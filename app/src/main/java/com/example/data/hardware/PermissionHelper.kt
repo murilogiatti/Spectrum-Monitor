@@ -13,14 +13,20 @@ object PermissionHelper {
 
     fun requiredWifiPermissions(): Array<String> {
         return buildList {
-            // Android Wi-Fi scan results & connected SSID/BSSID require ACCESS_FINE_LOCATION
-            // across Android 10-16+ unless privileged.
             add(Manifest.permission.ACCESS_FINE_LOCATION)
             add(Manifest.permission.ACCESS_COARSE_LOCATION)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 add(Manifest.permission.NEARBY_WIFI_DEVICES)
             }
         }.toTypedArray()
+    }
+
+    fun requiredMobilePermissions(): Array<String> {
+        return arrayOf(
+            Manifest.permission.READ_PHONE_STATE,
+            Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        )
     }
 
     fun requiredBluetoothPermissions(): Array<String> {
@@ -30,26 +36,14 @@ object PermissionHelper {
                 Manifest.permission.BLUETOOTH_CONNECT
             )
         } else {
-            // Android 10-11 requires fine location for BLE/Classic discovery results
             arrayOf(
                 Manifest.permission.ACCESS_FINE_LOCATION
             )
         }
     }
 
-    fun requiredNotificationPermission(): Array<String> {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            arrayOf(Manifest.permission.POST_NOTIFICATIONS)
-        } else {
-            emptyArray()
-        }
-    }
-
     fun hasWifiScanPermission(context: Context): Boolean {
-        val hasFine = ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.ACCESS_FINE_LOCATION
-        ) == PackageManager.PERMISSION_GRANTED
+        val hasFine = hasFineLocationPermission(context)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val hasNearby = ContextCompat.checkSelfPermission(
                 context,
@@ -60,6 +54,20 @@ object PermissionHelper {
         return hasFine
     }
 
+    fun hasFineLocationPermission(context: Context): Boolean {
+        return ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+    }
+
+    fun hasPhoneStatePermission(context: Context): Boolean {
+        return ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.READ_PHONE_STATE
+        ) == PackageManager.PERMISSION_GRANTED
+    }
+
     fun hasBluetoothScanPermission(context: Context): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             ContextCompat.checkSelfPermission(
@@ -67,10 +75,7 @@ object PermissionHelper {
                 Manifest.permission.BLUETOOTH_SCAN
             ) == PackageManager.PERMISSION_GRANTED
         } else {
-            ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.ACCESS_FINE_LOCATION
-            ) == PackageManager.PERMISSION_GRANTED
+            hasFineLocationPermission(context)
         }
     }
 
@@ -79,17 +84,6 @@ object PermissionHelper {
             ContextCompat.checkSelfPermission(
                 context,
                 Manifest.permission.BLUETOOTH_CONNECT
-            ) == PackageManager.PERMISSION_GRANTED
-        } else {
-            true
-        }
-    }
-
-    fun hasNotificationPermission(context: Context): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS
             ) == PackageManager.PERMISSION_GRANTED
         } else {
             true
