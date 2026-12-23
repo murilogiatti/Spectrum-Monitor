@@ -6,8 +6,14 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 
 @Database(
-    entities = [BenchmarkResultEntity::class],
-    version = 2,
+    entities = [
+        BenchmarkResultEntity::class,
+        MonitoringSessionEntity::class,
+        WifiSnapshotEntity::class,
+        BluetoothSnapshotEntity::class,
+        SessionEventEntity::class
+    ],
+    version = 3,
     exportSchema = false
 )
 abstract class SpectrumDatabase : RoomDatabase() {

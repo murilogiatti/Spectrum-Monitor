@@ -1,40 +1,13 @@
 package com.example.data.repository
 
+import com.example.data.db.BluetoothSnapshotEntity
+import com.example.data.db.MonitoringSessionEntity
+import com.example.data.db.SessionEventEntity
+import com.example.data.db.WifiSnapshotEntity
 import com.example.domain.engine.OuiDatabase
 import com.example.domain.model.BluetoothAddressType
 import java.util.Locale
 import kotlin.math.roundToInt
-
-/**
- * Session metadata mirror exposed via [SessionAnalytics.session].
- * Preserves all fields of MonitoringSessionEntity without duplicating the Room @Entity class.
- */
-data class SessionInfo(
-    val id: Long = 0L,
-    val name: String = "",
-    val environmentTag: String = "",
-    val tag: String = environmentTag,
-    val startTimeMs: Long = 0L,
-    val endTimeMs: Long? = null,
-    val durationMs: Long = 0L,
-    val intervalSeconds: Int = 10,
-    val sampleIntervalSec: Int = intervalSeconds,
-    val wifiCount: Int = 0,
-    val btCount: Int = 0,
-    val eventCount: Int = 0,
-    val isActive: Boolean = false,
-    val isBackground: Boolean = false,
-    val backgroundEnabled: Boolean = isBackground,
-    val notes: String = "",
-    val isAnonymized: Boolean = false
-) {
-    val wifiSnapshotCount: Int get() = wifiCount
-    val btSnapshotCount: Int get() = btCount
-    val bluetoothCount: Int get() = btCount
-    val eventsCount: Int get() = eventCount
-    val sampleCount: Int get() = wifiCount + btCount
-    val anonymized: Boolean get() = isAnonymized
-}
 
 /**
  * Per-BSSID Wi-Fi access point summary for a monitoring session.
@@ -124,7 +97,7 @@ data class RangeEvent(
  * Aggregated session analytics consumed by HistoryScreen and ReportExporter (CSV / JSON / PDF).
  */
 data class SessionAnalytics(
-    val session: SessionInfo = SessionInfo(),
+    val session: MonitoringSessionEntity,
     val wifiSummaries: List<WifiApSummary> = emptyList(),
     val btSummaries: List<BtDeviceSummary> = emptyList(),
     val channelChangesCount: Int = 0,
@@ -142,74 +115,29 @@ data class SessionAnalytics(
     val leftRangeCount: Int get() = rangeEvents.count { !it.enteredRange }
     val totalSamples: Int get() = totalWifiSnapshots + totalBtSnapshots
 
-    private data class ParsedWifiSnapshot(
-        val timestampMs: Long,
-        val ssid: String,
-        val bssid: String,
-        val manufacturer: String?,
-        val band: String,
-        val channel: Int?,
-        val widthMhz: Int?,
-        val rssiDbm: Int,
-        val isConnected: Boolean,
-        val isRandomized: Boolean?,
-        val security: String,
-        val standard: String,
-        val isDfs: Boolean,
-        val frequencyMhz: Int?
-    )
-
-    private data class ParsedBtSnapshot(
-        val timestampMs: Long,
-        val address: String,
-        val name: String?,
-        val category: String,
-        val manufacturer: String?,
-        val technology: String,
-        val rssiDbm: Int?,
-        val isRandomized: Boolean?
-    )
-
-    private data class ParsedEvent(
-        val timestampMs: Long,
-        val type: String,
-        val radioType: String,
-        val label: String,
-        val identifier: String,
-        val enteredRange: Boolean?,
-        val descriptionPt: String,
-        val descriptionEn: String,
-        val rssiDbm: Int?
-    )
-
     companion object {
         /**
          * Calculates session analytics from MonitoringSessionEntity, WifiSnapshotEntity,
          * BluetoothSnapshotEntity, and SessionEventEntity records.
          */
         fun calculate(
-            session: Any,
-            wifiSnapshots: List<Any>,
-            btSnapshots: List<Any>,
-            events: List<Any>
+            session: MonitoringSessionEntity,
+            wifiSnapshots: List<WifiSnapshotEntity>,
+            btSnapshots: List<BluetoothSnapshotEntity>,
+            events: List<SessionEventEntity>
         ): SessionAnalytics {
-            val sessionInfo = parseSession(session, wifiSnapshots.size, btSnapshots.size, events.size)
-            val parsedWifi = wifiSnapshots.mapNotNull(::parseWifiSnapshot)
-            val parsedBt = btSnapshots.mapNotNull(::parseBtSnapshot)
-            val parsedEvents = events.mapNotNull(::parseEvent)
-
             // 1. Group Wi-Fi snapshots by BSSID
-            val wifiSummaries = parsedWifi
+            val wifiSummaries = wifiSnapshots
                 .groupBy { it.bssid }
                 .map { (bssid, list) ->
                     val ordered = list.sortedBy { it.timestampMs }
                     val rssis = ordered.map { it.rssiDbm }
-                    val channels = ordered.mapNotNull { it.channel }.toSortedSet()
-                    val widths = ordered.mapNotNull { it.widthMhz }.toSortedSet()
+                    val channels = ordered.mapNotNull { it.primaryChannel }.toSortedSet()
+                    val widths = ordered.mapNotNull { it.channelWidthMhz }.toSortedSet()
                     val resolvedSsid = ordered.lastOrNull { it.ssid.isNotBlank() }?.ssid ?: "<Hidden>"
                     val resolvedBand = ordered.lastOrNull { it.band.isNotBlank() }?.band ?: "Unknown"
-                    val resolvedRandomized = ordered.lastOrNull { it.isRandomized != null }?.isRandomized
-                        ?: OuiDatabase.isLocallyAdministeredMac(bssid)
+                    val resolvedRandomized = ordered.any { it.isRandomized } ||
+                        OuiDatabase.isLocallyAdministeredMac(bssid)
                     val resolvedMfr = ordered.lastOrNull { !it.manufacturer.isNullOrBlank() }?.manufacturer
                         ?: if (!resolvedRandomized) OuiDatabase.lookupWifiManufacturer(bssid) else null
                     WifiApSummary(
@@ -227,10 +155,10 @@ data class SessionAnalytics(
                         lastSeenMs = ordered.last().timestampMs,
                         isConnected = ordered.any { it.isConnected },
                         isRandomized = resolvedRandomized,
-                        channel = ordered.lastOrNull { it.channel != null }?.channel,
-                        widthMhz = ordered.lastOrNull { it.widthMhz != null }?.widthMhz,
-                        security = ordered.lastOrNull { it.security.isNotBlank() }?.security ?: "",
-                        standard = ordered.lastOrNull { it.standard.isNotBlank() }?.standard ?: "",
+                        channel = ordered.lastOrNull { it.primaryChannel != null }?.primaryChannel,
+                        widthMhz = ordered.lastOrNull { it.channelWidthMhz != null }?.channelWidthMhz,
+                        security = ordered.lastOrNull { !it.security.isNullOrBlank() }?.security.orEmpty(),
+                        standard = ordered.lastOrNull { !it.standard.isNullOrBlank() }?.standard.orEmpty(),
                         isDfs = ordered.any { it.isDfs },
                         frequencyMhz = ordered.lastOrNull { it.frequencyMhz != null }?.frequencyMhz
                     )
@@ -243,28 +171,36 @@ data class SessionAnalytics(
             // 2. Count channel and width changes over time (prioritizing connected AP timeline)
             var channelChanges = 0
             var widthChanges = 0
-            val connectedTimeline = parsedWifi.filter { it.isConnected }.sortedBy { it.timestampMs }
+            val connectedTimeline = wifiSnapshots.filter { it.isConnected }.sortedBy { it.timestampMs }
             if (connectedTimeline.size >= 2) {
                 for (i in 1 until connectedTimeline.size) {
                     val prev = connectedTimeline[i - 1]
                     val curr = connectedTimeline[i]
-                    if (prev.channel != null && curr.channel != null && prev.channel != curr.channel) {
+                    if (prev.primaryChannel != null && curr.primaryChannel != null &&
+                        prev.primaryChannel != curr.primaryChannel
+                    ) {
                         channelChanges++
                     }
-                    if (prev.widthMhz != null && curr.widthMhz != null && prev.widthMhz != curr.widthMhz) {
+                    if (prev.channelWidthMhz != null && curr.channelWidthMhz != null &&
+                        prev.channelWidthMhz != curr.channelWidthMhz
+                    ) {
                         widthChanges++
                     }
                 }
             } else {
-                parsedWifi.groupBy { it.bssid }.values.forEach { apList ->
+                wifiSnapshots.groupBy { it.bssid }.values.forEach { apList ->
                     val ordered = apList.sortedBy { it.timestampMs }
                     for (i in 1 until ordered.size) {
                         val prev = ordered[i - 1]
                         val curr = ordered[i]
-                        if (prev.channel != null && curr.channel != null && prev.channel != curr.channel) {
+                        if (prev.primaryChannel != null && curr.primaryChannel != null &&
+                            prev.primaryChannel != curr.primaryChannel
+                        ) {
                             channelChanges++
                         }
-                        if (prev.widthMhz != null && curr.widthMhz != null && prev.widthMhz != curr.widthMhz) {
+                        if (prev.channelWidthMhz != null && curr.channelWidthMhz != null &&
+                            prev.channelWidthMhz != curr.channelWidthMhz
+                        ) {
                             widthChanges++
                         }
                     }
@@ -272,7 +208,7 @@ data class SessionAnalytics(
             }
 
             // 3. Group Bluetooth snapshots by address
-            val btSummaries = parsedBt
+            val btSummaries = btSnapshots
                 .groupBy { it.address }
                 .map { (address, list) ->
                     val ordered = list.sortedBy { it.timestampMs }
@@ -284,8 +220,7 @@ data class SessionAnalytics(
                         resolvedTech.contains("DUAL", ignoreCase = true)
                     val computedRandomized = OuiDatabase.isLocallyAdministeredMac(address) ||
                         (isBle && OuiDatabase.classifyBluetoothAddress(address, isBle = true) != BluetoothAddressType.PUBLIC)
-                    val resolvedRandomized = ordered.lastOrNull { it.isRandomized != null }?.isRandomized
-                        ?: computedRandomized
+                    val resolvedRandomized = ordered.any { it.isRandomized } || computedRandomized
                     val resolvedMfr = ordered.lastOrNull { !it.manufacturer.isNullOrBlank() }?.manufacturer
                         ?: if (!resolvedRandomized) OuiDatabase.lookupBluetoothManufacturer(address, isBle = isBle) else null
                     BtDeviceSummary(
@@ -306,48 +241,45 @@ data class SessionAnalytics(
                 .sortedByDescending { it.avgRssi ?: Int.MIN_VALUE }
 
             // 4. Derive range events from SessionEventEntity list
-            val rangeEvents = parsedEvents
+            val rangeEvents = events
                 .filter { ev ->
-                    if (ev.enteredRange != null) {
-                        true
-                    } else {
-                        val u = ev.type.uppercase(Locale.ROOT)
-                        !u.contains("CHANNEL") && !u.contains("WIDTH")
-                    }
+                    val u = ev.type.uppercase(Locale.ROOT)
+                    !u.contains("CHANNEL") && !u.contains("WIDTH")
                 }
                 .sortedBy { it.timestampMs }
                 .map { ev ->
-                    val entered = ev.enteredRange ?: inferEnteredRange(ev.type)
+                    val label = ev.titlePt.takeIf { it.isNotBlank() }
+                        ?: ev.descriptionPt.takeIf { it.isNotBlank() }
+                        ?: ev.identifier.ifBlank { ev.type }
                     RangeEvent(
                         timestampMs = ev.timestampMs,
-                        radioType = ev.radioType,
-                        label = ev.label,
+                        radioType = inferRadioType(ev.type),
+                        label = label,
                         identifier = ev.identifier,
-                        enteredRange = entered,
+                        enteredRange = inferEnteredRange(ev.type),
                         type = ev.type,
-                        descriptionPt = ev.descriptionPt,
-                        descriptionEn = ev.descriptionEn,
-                        rssiDbm = ev.rssiDbm
+                        descriptionPt = ev.descriptionPt.ifBlank { label },
+                        descriptionEn = ev.descriptionEn.ifBlank { ev.titleEn.ifBlank { label } }
                     )
                 }
 
-            val eventChannelChanges = parsedEvents.count {
+            val eventChannelChanges = events.count {
                 it.type.uppercase(Locale.ROOT).contains("CHANNEL")
             }
-            val eventWidthChanges = parsedEvents.count {
+            val eventWidthChanges = events.count {
                 it.type.uppercase(Locale.ROOT).contains("WIDTH")
             }
 
             return SessionAnalytics(
-                session = sessionInfo,
+                session = session,
                 wifiSummaries = wifiSummaries,
                 btSummaries = btSummaries,
                 channelChangesCount = maxOf(channelChanges, eventChannelChanges),
                 widthChangesCount = maxOf(widthChanges, eventWidthChanges),
                 rangeEvents = rangeEvents,
-                totalWifiSnapshots = parsedWifi.size,
-                totalBtSnapshots = parsedBt.size,
-                totalEvents = parsedEvents.size
+                totalWifiSnapshots = wifiSnapshots.size,
+                totalBtSnapshots = btSnapshots.size,
+                totalEvents = events.size
             )
         }
 
@@ -369,149 +301,6 @@ data class SessionAnalytics(
                 u.contains("CELL") || u.contains("MOBILE") || u.contains("SIM") -> "Mobile"
                 else -> "Wi-Fi"
             }
-        }
-
-        private fun parseSession(obj: Any, wifiSize: Int, btSize: Int, eventSize: Int): SessionInfo {
-            if (obj is SessionInfo) return obj
-            val start = readLong(obj, "startTimeMs", "startedAtMs", "startMs") ?: 0L
-            val end = readLong(obj, "endTimeMs", "endedAtMs", "endMs")
-            val rawDuration = readLong(obj, "durationMs")
-            val duration = rawDuration ?: if (end != null) (end - start).coerceAtLeast(0L) else 0L
-            val envTag = readString(obj, "environmentTag", "tag", "locationTag") ?: ""
-            val interval = readInt(obj, "intervalSeconds", "sampleIntervalSec", "intervalSec") ?: 10
-            val bg = readBoolean(obj, "isBackground", "backgroundEnabled", "background") ?: false
-            return SessionInfo(
-                id = readLong(obj, "id", "sessionId") ?: 0L,
-                name = readString(obj, "name", "title") ?: "",
-                environmentTag = envTag,
-                tag = envTag,
-                startTimeMs = start,
-                endTimeMs = end,
-                durationMs = duration,
-                intervalSeconds = interval,
-                sampleIntervalSec = interval,
-                wifiCount = readInt(obj, "wifiCount", "wifiSnapshotCount") ?: wifiSize,
-                btCount = readInt(obj, "btCount", "bluetoothCount", "btSnapshotCount") ?: btSize,
-                eventCount = readInt(obj, "eventCount", "eventsCount") ?: eventSize,
-                isActive = readBoolean(obj, "isActive", "active") ?: (end == null),
-                isBackground = bg,
-                backgroundEnabled = bg,
-                notes = readString(obj, "notes", "note") ?: "",
-                isAnonymized = readBoolean(obj, "isAnonymized", "anonymized") ?: false
-            )
-        }
-
-        private fun parseWifiSnapshot(obj: Any): ParsedWifiSnapshot? {
-            val bssid = readString(obj, "bssid", "macAddress", "address") ?: return null
-            val rssi = readInt(obj, "rssiDbm", "rssi", "level") ?: return null
-            return ParsedWifiSnapshot(
-                timestampMs = readLong(obj, "timestampMs", "timestamp") ?: 0L,
-                ssid = readString(obj, "ssid")?.ifBlank { "<Hidden>" } ?: "<Hidden>",
-                bssid = bssid,
-                manufacturer = readString(obj, "manufacturer", "vendor"),
-                band = readString(obj, "band") ?: "Unknown",
-                channel = readInt(obj, "primaryChannel", "channel"),
-                widthMhz = readInt(obj, "channelWidthMhz", "widthMhz"),
-                rssiDbm = rssi,
-                isConnected = readBoolean(obj, "isConnected", "connected") ?: false,
-                isRandomized = readBoolean(obj, "isRandomized", "isRandomizedMac", "randomized"),
-                security = readString(obj, "security") ?: "",
-                standard = readString(obj, "standard", "wifiStandard") ?: "",
-                isDfs = readBoolean(obj, "isDfs", "dfs") ?: false,
-                frequencyMhz = readInt(obj, "frequencyMhz", "freqMhz", "frequency")
-            )
-        }
-
-        private fun parseBtSnapshot(obj: Any): ParsedBtSnapshot? {
-            val address = readString(obj, "address", "macAddress") ?: return null
-            return ParsedBtSnapshot(
-                timestampMs = readLong(obj, "timestampMs", "timestamp") ?: 0L,
-                address = address,
-                name = readString(obj, "name", "deviceName"),
-                category = readString(obj, "category") ?: "UNKNOWN",
-                manufacturer = readString(obj, "manufacturer", "vendor"),
-                technology = readString(obj, "technology", "tech") ?: "UNKNOWN",
-                rssiDbm = readInt(obj, "rssiDbm", "rssi"),
-                isRandomized = readBoolean(obj, "isRandomized", "isRandomizedAddress", "randomized", "isRandomizedMac")
-            )
-        }
-
-        private fun parseEvent(obj: Any): ParsedEvent? {
-            val type = readString(obj, "type", "eventType") ?: return null
-            val radioType = readString(obj, "radioType") ?: inferRadioType(type)
-            val identifier = readString(obj, "identifier", "bssid", "address", "target") ?: ""
-            val titlePt = readString(obj, "titlePt", "title") ?: ""
-            val titleEn = readString(obj, "titleEn", "title") ?: titlePt
-            val descPt = readString(obj, "descriptionPt", "description", "messagePt", "message") ?: titlePt
-            val descEn = readString(obj, "descriptionEn", "description", "messageEn", "message") ?: titleEn
-            val label = readString(obj, "label", "name", "ssid", "deviceName")
-                ?.takeIf { it.isNotBlank() }
-                ?: titlePt.takeIf { it.isNotBlank() }
-                ?: descPt.takeIf { it.isNotBlank() }
-                ?: identifier.ifBlank { type }
-            return ParsedEvent(
-                timestampMs = readLong(obj, "timestampMs", "timestamp") ?: 0L,
-                type = type,
-                radioType = radioType,
-                label = label,
-                identifier = identifier,
-                enteredRange = readBoolean(obj, "enteredRange", "isEntry"),
-                descriptionPt = descPt.ifBlank { label },
-                descriptionEn = descEn.ifBlank { label },
-                rssiDbm = readInt(obj, "rssiDbm", "rssi")
-            )
-        }
-
-        private fun readProp(obj: Any, vararg names: String): Any? {
-            val clazz = obj.javaClass
-            for (name in names) {
-                val cap = name.replaceFirstChar { it.uppercaseChar() }
-                val candidates = listOf("get$cap", name, "is$cap")
-                for (methodName in candidates) {
-                    val m = runCatching { clazz.getMethod(methodName) }.getOrNull()
-                    if (m != null && m.parameterCount == 0) {
-                        val value = runCatching { m.invoke(obj) }.getOrNull()
-                        if (value != null) return value
-                    }
-                }
-                val f = runCatching { clazz.getDeclaredField(name) }.getOrNull()
-                if (f != null) {
-                    val value = runCatching {
-                        f.isAccessible = true
-                        f.get(obj)
-                    }.getOrNull()
-                    if (value != null) return value
-                }
-            }
-            return null
-        }
-
-        private fun readString(obj: Any, vararg names: String): String? {
-            return when (val v = readProp(obj, *names)) {
-                is String -> v
-                is Enum<*> -> v.name
-                else -> v?.toString()
-            }
-        }
-
-        private fun readInt(obj: Any, vararg names: String): Int? {
-            return when (val v = readProp(obj, *names)) {
-                is Int -> v
-                is Number -> v.toInt()
-                else -> null
-            }
-        }
-
-        private fun readLong(obj: Any, vararg names: String): Long? {
-            return when (val v = readProp(obj, *names)) {
-                is Long -> v
-                is Number -> v.toLong()
-                else -> null
-            }
-        }
-
-        private fun readBoolean(obj: Any, vararg names: String): Boolean? {
-            return readProp(obj, *names) as? Boolean
         }
     }
 }

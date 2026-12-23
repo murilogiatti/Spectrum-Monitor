@@ -266,63 +266,111 @@ class SpectrumAlgorithmsUnitTest {
 
     @Test
     fun `session analytics calculate aggregates wifi bt channel changes and range events`() {
-        data class FakeSession(
-            val id: Long,
-            val name: String,
-            val environmentTag: String,
-            val startTimeMs: Long,
-            val endTimeMs: Long?,
-            val durationMs: Long,
-            val wifiCount: Int,
-            val btCount: Int,
-            val eventCount: Int
+        val session = com.example.data.db.MonitoringSessionEntity(
+            id = 1L,
+            name = "Escritório 5G",
+            environmentTag = "Escritório",
+            startTimeMs = 1000L,
+            endTimeMs = 61000L,
+            durationMs = 60000L,
+            wifiCount = 3,
+            btCount = 3,
+            eventCount = 2
         )
-        data class FakeWifiSnap(
-            val sessionId: Long,
-            val timestampMs: Long,
-            val ssid: String?,
-            val bssid: String,
-            val manufacturer: String?,
-            val band: String?,
-            val primaryChannel: Int?,
-            val channelWidthMhz: Int?,
-            val rssiDbm: Int,
-            val isConnected: Boolean
-        )
-        data class FakeBtSnap(
-            val sessionId: Long,
-            val timestampMs: Long,
-            val address: String,
-            val name: String?,
-            val category: String?,
-            val manufacturer: String?,
-            val technology: String?,
-            val rssiDbm: Int?
-        )
-        data class FakeEvent(
-            val sessionId: Long,
-            val timestampMs: Long,
-            val type: String,
-            val radioType: String,
-            val label: String,
-            val identifier: String,
-            val enteredRange: Boolean
-        )
-
-        val session = FakeSession(1L, "Escritório 5G", "Escritório", 1000L, 61000L, 60000L, 3, 3, 2)
         val wifiSnaps = listOf(
-            FakeWifiSnap(1L, 1000L, "Office5G", "04:18:D6:00:00:01", null, "5 GHz", 36, 80, -52, true),
-            FakeWifiSnap(1L, 5000L, "Office5G", "04:18:D6:00:00:01", null, "5 GHz", 44, 40, -64, true),
-            FakeWifiSnap(1L, 8000L, "Guest24", "14:CC:20:00:00:03", "TP-Link", "2,4 GHz", 6, 20, -80, false)
+            com.example.data.db.WifiSnapshotEntity(
+                sessionId = 1L,
+                timestampMs = 1000L,
+                ssid = "Office5G",
+                bssid = "04:18:D6:00:00:01",
+                band = "5 GHz",
+                primaryChannel = 36,
+                channelWidthMhz = 80,
+                rssiDbm = -52,
+                isConnected = true,
+                manufacturer = null
+            ),
+            com.example.data.db.WifiSnapshotEntity(
+                sessionId = 1L,
+                timestampMs = 5000L,
+                ssid = "Office5G",
+                bssid = "04:18:D6:00:00:01",
+                band = "5 GHz",
+                primaryChannel = 44,
+                channelWidthMhz = 40,
+                rssiDbm = -64,
+                isConnected = true,
+                manufacturer = null
+            ),
+            com.example.data.db.WifiSnapshotEntity(
+                sessionId = 1L,
+                timestampMs = 8000L,
+                ssid = "Guest24",
+                bssid = "14:CC:20:00:00:03",
+                band = "2,4 GHz",
+                primaryChannel = 6,
+                channelWidthMhz = 20,
+                rssiDbm = -80,
+                isConnected = false,
+                manufacturer = "TP-Link"
+            )
         )
         val btSnaps = listOf(
-            FakeBtSnap(1L, 1500L, "04:18:D6:11:22:33", "Headset", "HEADPHONES", "Sony", "Classic", -58),
-            FakeBtSnap(1L, 3500L, "04:18:D6:11:22:33", "Headset", "HEADPHONES", "Sony", "Classic", -62),
-            FakeBtSnap(1L, 4000L, "5A:11:22:33:44:55", null, "SMARTWATCH", "Apple", "BLE", null)
+            com.example.data.db.BluetoothSnapshotEntity(
+                sessionId = 1L,
+                timestampMs = 1500L,
+                address = "04:18:D6:11:22:33",
+                name = "Headset",
+                category = "HEADPHONES",
+                manufacturer = "Sony",
+                technology = "Classic",
+                rssiDbm = -58,
+                isRandomized = false
+            ),
+            com.example.data.db.BluetoothSnapshotEntity(
+                sessionId = 1L,
+                timestampMs = 3500L,
+                address = "04:18:D6:11:22:33",
+                name = "Headset",
+                category = "HEADPHONES",
+                manufacturer = "Sony",
+                technology = "Classic",
+                rssiDbm = -62,
+                isRandomized = false
+            ),
+            com.example.data.db.BluetoothSnapshotEntity(
+                sessionId = 1L,
+                timestampMs = 4000L,
+                address = "5A:11:22:33:44:55",
+                name = null,
+                category = "SMARTWATCH",
+                manufacturer = "Apple",
+                technology = "BLE",
+                rssiDbm = null,
+                isRandomized = true
+            )
         )
         val events = listOf(
-            FakeEvent(1L, 1500L, "BT_NEW_DEVICE", "Bluetooth", "Headset", "04:18:D6:11:22:33", true),
-            FakeEvent(1L, 9000L, "BT_LOST_DEVICE", "Bluetooth", "Watch", "5A:11:22:33:44:55", false)
+            com.example.data.db.SessionEventEntity(
+                sessionId = 1L,
+                timestampMs = 1500L,
+                type = "BT_NEW_DEVICE",
+                titlePt = "Headset",
+                titleEn = "Headset",
+                descriptionPt = "Dispositivo entrou no alcance",
+                descriptionEn = "Device entered range",
+                identifier = "04:18:D6:11:22:33"
+            ),
+            com.example.data.db.SessionEventEntity(
+                sessionId = 1L,
+                timestampMs = 9000L,
+                type = "BT_LOST_DEVICE",
+                titlePt = "Watch",
+                titleEn = "Watch",
+                descriptionPt = "Dispositivo saiu do alcance",
+                descriptionEn = "Device left range",
+                identifier = "5A:11:22:33:44:55"
+            )
         )
 
         val analytics = com.example.data.repository.SessionAnalytics.calculate(session, wifiSnaps, btSnaps, events)
