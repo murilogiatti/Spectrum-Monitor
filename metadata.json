@@ -1,6 +1,6 @@
 {
   "name": "Spectrum Monitor",
-  "description": "Monitoramento, diagnóstico e otimização de redes Wi-Fi, dispositivos Bluetooth e desempenho de rede local usando dados reais do hardware.",
+  "description": "Aplicativo Android offline para monitorar redes Wi-Fi e dispositivos Bluetooth próximos, diagnosticar a conexão e registrar sessões locais.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": []
 }
