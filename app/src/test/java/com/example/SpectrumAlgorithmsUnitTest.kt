@@ -265,46 +265,93 @@ class SpectrumAlgorithmsUnitTest {
     }
 
     @Test
-    fun `session analytics computes wifi bluetooth and event metrics accurately`() {
-        val analytics = com.example.data.repository.SessionAnalytics.compute(
-            wifiSnapshots = listOf(
-                com.example.data.repository.SessionAnalytics.WifiSnapshotInput("Office5G", "04:18:D6:00:00:01", "5 GHz", 36, -52, true, 1000L),
-                com.example.data.repository.SessionAnalytics.WifiSnapshotInput("Office5G", "04:18:D6:00:00:02", "5 GHz", 36, -68, true, 2000L),
-                com.example.data.repository.SessionAnalytics.WifiSnapshotInput("Guest24", "14:CC:20:00:00:03", "2,4 GHz", 6, -80, false, 3000L)
-            ),
-            bluetoothSnapshots = listOf(
-                com.example.data.repository.SessionAnalytics.BluetoothSnapshotInput("Headset", "AA:BB:CC:11:22:33", "Classic", -58, 1000L),
-                com.example.data.repository.SessionAnalytics.BluetoothSnapshotInput("Watch", "5A:11:22:33:44:55", "BLE", -72, 2000L)
-            ),
-            sessionEvents = listOf(
-                com.example.data.repository.SessionAnalytics.SessionEventInput("WIFI_CONNECTED", 1000L, "Conectado", "Connected"),
-                com.example.data.repository.SessionAnalytics.SessionEventInput("BT_NEW_DEVICE", 2000L, "Novo BT", "New BT"),
-                com.example.data.repository.SessionAnalytics.SessionEventInput("CHANNEL_CHANGE", 3000L, "Troca canal", "Channel change")
-            )
+    fun `session analytics calculate aggregates wifi bt channel changes and range events`() {
+        data class FakeSession(
+            val id: Long,
+            val name: String,
+            val startTimeMs: Long,
+            val endTimeMs: Long?,
+            val durationMs: Long,
+            val wifiCount: Int,
+            val btCount: Int,
+            val eventCount: Int
+        )
+        data class FakeWifiSnap(
+            val sessionId: Long,
+            val timestampMs: Long,
+            val ssid: String?,
+            val bssid: String,
+            val band: String?,
+            val primaryChannel: Int?,
+            val channelWidthMhz: Int?,
+            val rssiDbm: Int,
+            val isConnected: Boolean
+        )
+        data class FakeBtSnap(
+            val sessionId: Long,
+            val timestampMs: Long,
+            val address: String,
+            val name: String?,
+            val category: String?,
+            val technology: String?,
+            val rssiDbm: Int?
+        )
+        data class FakeEvent(
+            val sessionId: Long,
+            val timestampMs: Long,
+            val type: String,
+            val titlePt: String,
+            val titleEn: String,
+            val descriptionPt: String,
+            val descriptionEn: String,
+            val identifier: String
         )
 
-        assertEquals(3, analytics.wifi.totalSnapshots)
-        assertEquals(3, analytics.wifi.uniqueBssids)
-        assertEquals(2, analytics.wifi.uniqueSsids)
-        assertEquals(-52, analytics.wifi.maxRssiDbm)
-        assertEquals(-80, analytics.wifi.minRssiDbm)
-        assertEquals("Office5G", analytics.wifi.strongestNetwork?.ssid)
-        assertEquals("Guest24", analytics.wifi.weakestNetwork?.ssid)
-        assertEquals(36, analytics.wifi.mostCongestedChannel)
-        assertEquals(2, analytics.wifi.mostCongestedChannelCount)
-        assertEquals(1, analytics.wifi.roamingCount)
-        assertTrue(analytics.wifi.stabilityScore in 0..100)
+        val session = FakeSession(1L, "Escritório 5G", 1000L, 61000L, 60000L, 3, 2, 2)
+        val wifiSnaps = listOf(
+            FakeWifiSnap(1L, 1000L, "Office5G", "04:18:D6:00:00:01", "5 GHz", 36, 80, -52, true),
+            FakeWifiSnap(1L, 5000L, "Office5G", "04:18:D6:00:00:01", "5 GHz", 44, 40, -64, true),
+            FakeWifiSnap(1L, 8000L, "Guest24", "14:CC:20:00:00:03", "2,4 GHz", 6, 20, -80, false)
+        )
+        val btSnaps = listOf(
+            FakeBtSnap(1L, 1500L, "AA:BB:CC:11:22:33", "Headset", "HEADPHONES", "Classic", -58),
+            FakeBtSnap(1L, 3500L, "AA:BB:CC:11:22:33", "Headset", "HEADPHONES", "Classic", -62),
+            FakeBtSnap(1L, 4000L, "5A:11:22:33:44:55", "Watch", "SMARTWATCH", "BLE", -74)
+        )
+        val events = listOf(
+            FakeEvent(1L, 1500L, "BT_NEW_DEVICE", "Novo BT", "New BT", "Headset entrou no alcance", "Headset entered range", "AA:BB:CC:11:22:33"),
+            FakeEvent(1L, 9000L, "BT_LOST_DEVICE", "BT perdido", "BT lost", "Watch saiu do alcance", "Watch left range", "5A:11:22:33:44:55")
+        )
 
-        assertEquals(2, analytics.bluetooth.uniqueDevices)
-        assertEquals(1, analytics.bluetooth.classicCount)
-        assertEquals(1, analytics.bluetooth.bleCount)
-        assertEquals("Headset", analytics.bluetooth.strongestDevice?.name)
+        val analytics = com.example.data.repository.SessionAnalytics.calculate(session, wifiSnaps, btSnaps, events)
 
-        assertEquals(3, analytics.events.totalEvents)
-        assertEquals(1, analytics.events.wifiConnectedCount)
-        assertEquals(1, analytics.events.btNewDeviceCount)
-        assertEquals(1, analytics.events.channelChangeCount)
-        assertEquals(3000L, analytics.events.latestEvent?.timestampMs)
+        assertEquals("Escritório 5G", analytics.session.name)
+        assertEquals(60000L, analytics.session.durationMs)
+        assertEquals(2, analytics.wifiSummaries.size)
+        val connectedAp = analytics.wifiSummaries.first()
+        assertEquals("04:18:D6:00:00:01", connectedAp.bssid)
+        assertEquals(-64, connectedAp.minRssi)
+        assertEquals(-58.0, connectedAp.avgRssi, 0.1)
+        assertEquals(-52, connectedAp.maxRssi)
+        assertEquals(2, connectedAp.sampleCount)
+        assertEquals(setOf(36, 44), connectedAp.channelsSeen)
+        assertEquals(setOf(40, 80), connectedAp.widthsSeen)
+        assertTrue(connectedAp.isConnected)
+        assertEquals(1, analytics.channelChangesCount)
+        assertEquals(1, analytics.widthChangesCount)
+
+        assertEquals(2, analytics.btSummaries.size)
+        val btFirst = analytics.btSummaries.first()
+        assertEquals("Headset", btFirst.name)
+        assertEquals(-62, btFirst.minRssi)
+        assertEquals(-60.0, btFirst.avgRssi, 0.1)
+        assertEquals(-58, btFirst.maxRssi)
+        assertEquals(2, btFirst.sampleCount)
+
+        assertEquals(2, analytics.rangeEvents.size)
+        assertTrue(analytics.rangeEvents[0].enteredRange)
+        assertFalse(analytics.rangeEvents[1].enteredRange)
+        assertEquals("AA:BB:CC:11:22:33", analytics.rangeEvents[0].identifier)
     }
 
     private fun fakeWifi(
