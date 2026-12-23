@@ -381,6 +381,10 @@ class SpectrumAlgorithmsUnitTest {
         assertEquals(1000L, analytics.session.startTimeMs)
         assertEquals(61000L, analytics.session.endTimeMs)
         assertEquals(60000L, analytics.session.durationMs)
+        assertEquals(15, analytics.session.configuredDurationMin)
+        assertFalse(analytics.session.backgroundMonitoring)
+        assertFalse(analytics.session.anonymizeMacs)
+        assertEquals("", analytics.session.notes)
         assertEquals(2, analytics.wifiSummaries.size)
 
         val connectedAp = analytics.wifiSummaries.first()

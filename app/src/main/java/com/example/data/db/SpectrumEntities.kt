@@ -35,7 +35,11 @@ data class MonitoringSessionEntity(
     val durationMs: Long = 0L,
     val wifiCount: Int = 0,
     val btCount: Int = 0,
-    val eventCount: Int = 0
+    val eventCount: Int = 0,
+    val configuredDurationMin: Int = 15,
+    val backgroundMonitoring: Boolean = false,
+    val anonymizeMacs: Boolean = false,
+    val notes: String = ""
 ) {
     val isActive: Boolean get() = endTimeMs == null
 }

@@ -13,7 +13,7 @@ import androidx.room.RoomDatabase
         BluetoothSnapshotEntity::class,
         SessionEventEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class SpectrumDatabase : RoomDatabase() {
