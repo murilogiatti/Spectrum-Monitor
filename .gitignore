@@ -24,3 +24,4 @@ debug.keystore
 key.properties
 .env.*
 !.env.example
+public/assets/aistudio/
