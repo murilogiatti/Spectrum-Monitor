@@ -311,24 +311,26 @@ class SpectrumAlgorithmsUnitTest {
 
         val session = FakeSession(1L, "Escritório 5G", "Escritório", 1000L, 61000L, 60000L, 3, 3, 2)
         val wifiSnaps = listOf(
-            FakeWifiSnap(1L, 1000L, "Office5G", "04:18:D6:00:00:01", "Ubiquiti", "5 GHz", 36, 80, -52, true),
-            FakeWifiSnap(1L, 5000L, "Office5G", "04:18:D6:00:00:01", "Ubiquiti", "5 GHz", 44, 40, -64, true),
+            FakeWifiSnap(1L, 1000L, "Office5G", "04:18:D6:00:00:01", null, "5 GHz", 36, 80, -52, true),
+            FakeWifiSnap(1L, 5000L, "Office5G", "04:18:D6:00:00:01", null, "5 GHz", 44, 40, -64, true),
             FakeWifiSnap(1L, 8000L, "Guest24", "14:CC:20:00:00:03", "TP-Link", "2,4 GHz", 6, 20, -80, false)
         )
         val btSnaps = listOf(
-            FakeBtSnap(1L, 1500L, "AA:BB:CC:11:22:33", "Headset", "HEADPHONES", "Sony", "Classic", -58),
-            FakeBtSnap(1L, 3500L, "AA:BB:CC:11:22:33", "Headset", "HEADPHONES", "Sony", "Classic", -62),
+            FakeBtSnap(1L, 1500L, "04:18:D6:11:22:33", "Headset", "HEADPHONES", "Sony", "Classic", -58),
+            FakeBtSnap(1L, 3500L, "04:18:D6:11:22:33", "Headset", "HEADPHONES", "Sony", "Classic", -62),
             FakeBtSnap(1L, 4000L, "5A:11:22:33:44:55", null, "SMARTWATCH", "Apple", "BLE", null)
         )
         val events = listOf(
-            FakeEvent(1L, 1500L, "BT_NEW_DEVICE", "Bluetooth", "Headset", "AA:BB:CC:11:22:33", true),
+            FakeEvent(1L, 1500L, "BT_NEW_DEVICE", "Bluetooth", "Headset", "04:18:D6:11:22:33", true),
             FakeEvent(1L, 9000L, "BT_LOST_DEVICE", "Bluetooth", "Watch", "5A:11:22:33:44:55", false)
         )
 
         val analytics = com.example.data.repository.SessionAnalytics.calculate(session, wifiSnaps, btSnaps, events)
 
+        assertEquals(1L, analytics.session.id)
         assertEquals("Escritório 5G", analytics.session.name)
         assertEquals("Escritório", analytics.session.environmentTag)
+        assertEquals(1000L, analytics.session.startTimeMs)
         assertEquals(61000L, analytics.session.endTimeMs)
         assertEquals(60000L, analytics.session.durationMs)
         assertEquals(2, analytics.wifiSummaries.size)
@@ -338,32 +340,40 @@ class SpectrumAlgorithmsUnitTest {
         assertEquals("Office5G", connectedAp.ssid)
         assertEquals("Ubiquiti", connectedAp.manufacturer)
         assertEquals("5 GHz", connectedAp.band)
+        assertTrue(connectedAp.isConnected)
+        assertFalse(connectedAp.isRandomized)
         assertEquals(-64, connectedAp.minRssi)
         assertEquals(-58, connectedAp.avgRssi)
         assertEquals(-52, connectedAp.maxRssi)
         assertEquals(2, connectedAp.sampleCount)
         assertEquals(setOf(36, 44), connectedAp.channelsObserved)
         assertEquals(setOf(40, 80), connectedAp.widthsObserved)
+        assertFalse(analytics.wifiSummaries[1].isConnected)
         assertEquals(1, analytics.channelChangesCount)
         assertEquals(1, analytics.widthChangesCount)
 
         assertEquals(2, analytics.btSummaries.size)
         val btFirst = analytics.btSummaries.first()
+        assertEquals("04:18:D6:11:22:33", btFirst.address)
         assertEquals("Headset", btFirst.name)
         assertEquals("Sony", btFirst.manufacturer)
         assertEquals("HEADPHONES", btFirst.category)
         assertEquals("Classic", btFirst.technology)
+        assertFalse(btFirst.isRandomized)
         assertEquals(-62, btFirst.minRssi)
         assertEquals(-60, btFirst.avgRssi)
         assertEquals(-58, btFirst.maxRssi)
         assertEquals(2, btFirst.sampleCount)
+
         val btSecond = analytics.btSummaries[1]
+        assertEquals("5A:11:22:33:44:55", btSecond.address)
+        assertTrue(btSecond.isRandomized)
         assertNull(btSecond.avgRssi)
 
         assertEquals(2, analytics.rangeEvents.size)
         assertEquals("Bluetooth", analytics.rangeEvents[0].radioType)
         assertEquals("Headset", analytics.rangeEvents[0].label)
-        assertEquals("AA:BB:CC:11:22:33", analytics.rangeEvents[0].identifier)
+        assertEquals("04:18:D6:11:22:33", analytics.rangeEvents[0].identifier)
         assertTrue(analytics.rangeEvents[0].enteredRange)
         assertFalse(analytics.rangeEvents[1].enteredRange)
     }
