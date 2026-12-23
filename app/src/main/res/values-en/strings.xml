@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Spectrum Monitor</string>
+
+    <!-- Navigation -->
+    <string name="nav_overview">Overview</string>
+    <string name="nav_wifi">Wi-Fi</string>
+    <string name="nav_bluetooth">Bluetooth</string>
+    <string name="nav_diagnostics">Diagnostics</string>
+    <string name="nav_history">History</string>
+
+    <!-- Common -->
+    <string name="not_available_device">Not available on this device</string>
+    <string name="unknown">Unknown</string>
+    <string name="hidden_ssid">&lt;Hidden network&gt;</string>
+    <string name="connected">Connected</string>
+    <string name="scan_now">Scan</string>
+    <string name="scanning">Scanning…</string>
+    <string name="stop">Stop</string>
+    <string name="start">Start</string>
+    <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+    <string name="delete">Delete</string>
+    <string name="save">Save</string>
+    <string name="settings">Settings</string>
+    <string name="open_settings">Open settings</string>
+    <string name="grant_permissions">Grant permissions</string>
+    <string name="all">All</string>
+    <string name="estimate_badge">Estimate</string>
+    <string name="offline_local_badge">100% offline • Local data</string>
+
+    <!-- Permissions & Hardware -->
+    <string name="perm_wifi_title">Wi-Fi scanning permission</string>
+    <string name="perm_wifi_rationale">Android requires location and nearby device permissions to list Wi-Fi networks. Spectrum Monitor never collects GPS coordinates or sends data to external servers.</string>
+    <string name="perm_bt_title">Bluetooth discovery permission</string>
+    <string name="perm_bt_rationale">Required to detect Bluetooth Classic and BLE devices, read RSSI, UUIDs, and public advertising data. No automatic pairing is ever performed.</string>
+    <string name="wifi_disabled_title">Wi-Fi is disabled</string>
+    <string name="wifi_disabled_desc">Enable Wi-Fi in system settings to collect real nearby networks and connection diagnostics.</string>
+    <string name="bt_disabled_title">Bluetooth is disabled</string>
+    <string name="bt_disabled_desc">Enable Bluetooth to scan nearby Classic and Low Energy (BLE) devices.</string>
+    <string name="bt_unavailable_desc">Bluetooth hardware is not available on this device.</string>
+    <string name="wifi_unavailable_desc">Wi-Fi hardware is not available on this device.</string>
+    <string name="throttle_status">Available scans: %1$d/4 (2-min window)</string>
+    <string name="throttle_limited">Android scan limit reached • Next active scan in %1$ds (using cached data)</string>
+    <string name="data_age_fresh">Updated %1$ds ago</string>
+    <string name="data_age_stale">Cached data (%1$ds old) — may be outdated</string>
+
+    <!-- Overview -->
+    <string name="overview_subtitle">Local radio frequency and network diagnostics</string>
+    <string name="overview_wifi_nearby">Nearby Wi-Fi networks</string>
+    <string name="overview_bt_nearby">Bluetooth devices</string>
+    <string name="overview_current_conn">Current connection</string>
+    <string name="overview_best_channels">Recommended channels</string>
+    <string name="overview_coexistence_cta">Analyze 2.4 GHz coexistence</string>
+    <string name="overview_no_wifi_conn">No active Wi-Fi connection</string>
+    <string name="overview_hw_caps">Hardware capabilities</string>
+
+    <!-- Wi-Fi Tabs -->
+    <string name="wifi_tab_networks">Networks</string>
+    <string name="wifi_tab_channels">Channels</string>
+    <string name="wifi_tab_recommendations">Recommendations</string>
+    <string name="wifi_tab_coexistence">2.4 GHz</string>
+
+    <!-- Wi-Fi Scanner -->
+    <string name="sort_by">Sort</string>
+    <string name="sort_rssi">Signal strength</string>
+    <string name="sort_freq">Frequency</string>
+    <string name="sort_channel">Channel</string>
+    <string name="sort_name">Name</string>
+    <string name="sort_last_seen">Last seen</string>
+    <string name="group_by_ssid">Group by SSID</string>
+    <string name="ap_count_format">%1$d access points</string>
+    <string name="wifi_empty_title">No Wi-Fi networks detected</string>
+    <string name="wifi_empty_desc">Tap Scan after granting permissions and enabling device Wi-Fi.</string>
+    <string name="band_not_supported">%1$s band is not supported by this device hardware.</string>
+
+    <!-- Wi-Fi Details -->
+    <string name="label_ssid">SSID</string>
+    <string name="label_bssid">BSSID</string>
+    <string name="label_manufacturer">Manufacturer (OUI)</string>
+    <string name="label_frequency">Frequency</string>
+    <string name="label_band">Band</string>
+    <string name="label_primary_channel">Primary channel</string>
+    <string name="label_center_channel">Center channel</string>
+    <string name="label_channel_width">Channel width</string>
+    <string name="label_signal_dbm">Signal strength (dBm)</string>
+    <string name="label_signal_quality">Estimated quality</string>
+    <string name="label_wifi_standard">Wi-Fi standard</string>
+    <string name="label_security">Security</string>
+    <string name="label_first_seen">First seen</string>
+    <string name="label_last_seen">Last seen</string>
+    <string name="label_signal_history">Signal history</string>
+    <string name="mac_randomized_badge">Randomized/local MAC</string>
+    <string name="dfs_channel_badge">DFS</string>
+
+    <!-- Channel Graph -->
+    <string name="graph_disclaimer">Representation based on detected Wi-Fi networks (beacons/probes), not a professional RF spectrum analyzer measurement.</string>
+    <string name="graph_min_rssi_filter">Hide signals below %1$d dBm</string>
+    <string name="graph_temporal_title">Signal stability over time (dBm)</string>
+    <string name="graph_tap_hint">Tap a curve to inspect • Drag to pan • Use + / − to zoom</string>
+    <string name="graph_dfs_legend">Shaded region = DFS channels (subject to radar detection)</string>
+
+    <!-- Recommendations -->
+    <string name="rec_disclaimer">Ranking based on estimated interference from neighboring signals, bandwidth overlap, and historical stability. Android does not provide direct channel airtime occupancy measurements.</string>
+    <string name="rec_regulatory_domain">Regulatory region</string>
+    <string name="rec_grade_excellent">Excellent</string>
+    <string name="rec_grade_good">Good</string>
+    <string name="rec_grade_fair">Fair</string>
+    <string name="rec_grade_congested">Congested</string>
+    <string name="rec_best_width">Suggested width: %1$d MHz</string>
+
+    <!-- Coexistence 2.4 GHz -->
+    <string name="coex_title">2.4 GHz band coexistence</string>
+    <string name="coex_disclaimer">Bluetooth Classic uses Adaptive Frequency Hopping (AFH across 79 x 1 MHz channels) and BLE uses 40 x 2 MHz channels (advertising on 2402, 2426, and 2480 MHz). Device detection alone cannot determine instantaneous spectrum occupancy or active hopping channels.</string>
+    <string name="coex_wifi_24">2.4 GHz Wi-Fi networks</string>
+    <string name="coex_bt_classic">Bluetooth Classic</string>
+    <string name="coex_bt_ble">Bluetooth LE (BLE)</string>
+    <string name="coex_recommendations">Coexistence recommendations</string>
+
+    <!-- Bluetooth -->
+    <string name="bt_scan_ble">Scan BLE</string>
+    <string name="bt_scan_classic">Classic Discovery</string>
+    <string name="bt_stop_scan">Stop scan</string>
+    <string name="bt_filter_all">All</string>
+    <string name="bt_random_addr_badge">Randomized/rotating address</string>
+    <string name="bt_random_addr_note">This device advertises a randomized Bluetooth privacy address. Rotating addresses do not necessarily represent separate physical devices and are not used for tracking.</string>
+    <string name="bt_empty_title">No Bluetooth devices detected</string>
+    <string name="bt_empty_desc">Start a BLE scan or Bluetooth Classic discovery after granting permissions.</string>
+    <string name="bt_tx_power">Advertised TX power</string>
+    <string name="bt_bond_status">Pairing status</string>
+    <string name="bt_bond_bonded">Paired</string>
+    <string name="bt_bond_bonding">Pairing</string>
+    <string name="bt_bond_none">Not paired</string>
+    <string name="bt_service_uuids">Advertised service UUIDs</string>
+    <string name="bt_adv_data">Public advertising data</string>
+    <string name="bt_category_smartphone">Smartphone</string>
+    <string name="bt_category_headphones">Headphones / Audio</string>
+    <string name="bt_category_smartwatch">Smartwatch / Wearable</string>
+    <string name="bt_category_tv">TV / Media</string>
+    <string name="bt_category_computer">Computer</string>
+    <string name="bt_category_gamepad">Game controller</string>
+    <string name="bt_category_iot">IoT device</string>
+    <string name="bt_category_beacon">Beacon</string>
+    <string name="bt_category_unknown">Unknown device</string>
+
+    <!-- Diagnostics -->
+    <string name="diag_tab_connection">Connection</string>
+    <string name="diag_tab_benchmark">LAN Benchmark</string>
+    <string name="diag_tab_calculator">Calculator</string>
+    <string name="diag_phy_vs_real_note">Note: Negotiated PHY rate (TX/RX) represents raw physical-layer modulation speed and is always higher than real-world data transfer throughput (TCP/UDP).</string>
+    <string name="diag_test_gateway">Test gateway latency</string>
+    <string name="diag_local_ip">Local IP</string>
+    <string name="diag_gateway">Gateway</string>
+    <string name="diag_dns">DNS servers</string>
+    <string name="diag_tx_phy">TX PHY rate</string>
+    <string name="diag_rx_phy">RX PHY rate</string>
+    <string name="diag_max_theoretical">Max theoretical supported</string>
+    <string name="diag_latency">Latency (avg)</string>
+    <string name="diag_jitter">Jitter</string>
+    <string name="diag_packet_loss">Packet loss</string>
+
+    <!-- LAN Benchmark -->
+    <string name="bench_manual_warning">Transfer benchmarks are manually started and must only be executed against local network equipment authorized by you.</string>
+    <string name="bench_host_label">Local server IP address</string>
+    <string name="bench_port_label">Port</string>
+    <string name="bench_duration_label">Duration (seconds)</string>
+    <string name="bench_protocol_label">Protocol / Mode</string>
+    <string name="bench_direction_label">Direction</string>
+    <string name="bench_dir_upload">Upload (Send)</string>
+    <string name="bench_dir_download">Download (Receive)</string>
+    <string name="bench_dir_bidir">Bidirectional</string>
+    <string name="bench_run_transfer">Run transfer benchmark</string>
+    <string name="bench_run_latency">Run latency probe only</string>
+    <string name="bench_peer_server_title">Built-in Local Peer Server</string>
+    <string name="bench_peer_server_desc">Enable on a second device running Spectrum Monitor on the same LAN to run TCP/UDP benchmarks without a PC.</string>
+    <string name="bench_saved_results">Saved results (width comparison)</string>
+
+    <!-- Calculator -->
+    <string name="calc_title">Wi-Fi Performance Calculator</string>
+    <string name="calc_disclaimer">All values below are mathematical estimates based on entered PHY rates and protocol efficiency, subject to real-world interference, airtime contention, and hardware limits.</string>
+    <string name="calc_phy_a">Device A PHY rate (Mbps)</string>
+    <string name="calc_phy_b">Device B PHY rate (Mbps)</string>
+    <string name="calc_efficiency">Estimated protocol efficiency (%1$d%%)</string>
+    <string name="calc_file_size">File size (MB)</string>
+    <string name="calc_topology">Network topology</string>
+    <string name="calc_topo_same_channel">Same Wi-Fi band &amp; channel (1 / (1/R1 + 1/R2))</string>
+    <string name="calc_topo_indep_bands">Independent Wi-Fi bands (min(R1, R2))</string>
+    <string name="calc_topo_one_eth">One device on Ethernet + one on Wi-Fi</string>
+    <string name="calc_topo_both_eth">Both connected via Ethernet</string>
+    <string name="calc_theoretical_combined">Combined theoretical speed (estimate)</string>
+    <string name="calc_estimated_real">Estimated real speed</string>
+    <string name="calc_estimated_time">Estimated transfer time</string>
+    <string name="calc_topology_comparison">Topology comparison (estimate)</string>
+
+    <!-- History & Sessions -->
+    <string name="hist_new_session">New monitoring session</string>
+    <string name="hist_session_name">Environment / session name</string>
+    <string name="hist_duration_min">Configured duration (min)</string>
+    <string name="hist_bg_mode">Allow background monitoring (visible notification)</string>
+    <string name="hist_start_session">Start session</string>
+    <string name="hist_stop_session">Stop session</string>
+    <string name="hist_active_session">Session in progress</string>
+    <string name="hist_anonymize_mac">Anonymize MAC/BSSID addresses on export</string>
+    <string name="hist_export_csv">Export CSV</string>
+    <string name="hist_export_json">Export JSON</string>
+    <string name="hist_export_pdf">Export PDF</string>
+    <string name="hist_compare_sessions">Compare sessions</string>
+    <string name="hist_clear_all">Erase all data</string>
+    <string name="hist_clear_confirm">Are you sure you want to permanently erase all locally stored monitoring sessions, observations, and benchmark results?</string>
+    <string name="hist_empty">No recorded sessions yet. Start a session to log signal, channel, bandwidth, and reception-range changes over time.</string>
+    <string name="hist_range_events_note">Reception range entry and exit events are logged strictly from radio detections without inferring location or personal identity.</string>
+
+    <!-- Settings Dialog -->
+    <string name="settings_language">Language</string>
+    <string name="settings_lang_pt">Português (Brasil)</string>
+    <string name="settings_lang_en">English</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">Automatic (system)</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_privacy_summary">Privacy: zero GPS collection, zero cloud, zero telemetry, zero third-party packet capture.</string>
+</resources>
