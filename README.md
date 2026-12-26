@@ -4,7 +4,7 @@ Aplicativo Android para monitorar redes Wi-Fi e dispositivos Bluetooth próximos
 
 O Spectrum Monitor foi pensado para uso local: não exige conta, não depende de um serviço de nuvem para analisar os dados e não usa IA durante a execução. As medições vêm das APIs de Wi-Fi e Bluetooth do Android e dos testes de rede local iniciados pelo usuário.
 
-> **Estado atual:** protótipo em desenvolvimento. Ainda não há APK de lançamento publicado neste repositório. Os recursos de rádio dependem do hardware e das permissões do aparelho e ainda precisam de validação completa em dispositivos reais.
+> **Estado atual:** protótipo em desenvolvimento. As prévias de teste podem ser obtidas em [Releases](https://github.com/murilogiatti/Spectrum-Monitor/releases); nenhuma é uma versão estável. Os recursos de rádio dependem do hardware e das permissões do aparelho e ainda precisam de validação completa em dispositivos reais.
 
 ## O que o aplicativo faz
 
@@ -80,7 +80,7 @@ O Spectrum Monitor não substitui um analisador profissional de espectro de radi
 - Kotlin 2.4.21
 - `minSdk` 24
 - `compileSdk` e `targetSdk` 37
-- Versão atual do aplicativo: 1.0 (`versionCode` 1)
+- Versão atual do aplicativo: 1.0.1 (`versionCode` 2)
 - Idiomas da interface: português do Brasil e inglês
 
 ## Como compilar
@@ -163,7 +163,11 @@ Os testes unitários atuais cobrem cálculos de canal e banda, identificação d
 
 Esses testes não validam os rádios Wi-Fi e Bluetooth de um aparelho real, o benchmark contra um servidor iperf3 real nem a exportação em diferentes versões do Android.
 
-## Pendências antes de uma versão pública
+## Prévia de teste via GitHub Releases
+
+Os APKs das prévias são builds de depuração, instalados separadamente com o sufixo de pacote `.preview`. A assinatura de depuração é gerada de forma efêmera no CI: outra prévia pode exigir desinstalar apenas a edição de prévia (exporte seus dados antes). Não desinstale a edição original. O arquivo SHA256SUMS permite verificar a integridade do download. Os testes automatizados incluem a migração Room 3→4 com dados sintéticos; não substituem testes em aparelhos reais.
+
+## Pendências antes de uma versão estável
 
 - Validar varredura Wi-Fi, Bluetooth Classic e BLE, benchmark, serviço em segundo plano e exportações em aparelhos reais.
 - Definir o `applicationId` definitivo. O valor atual, `com.aistudio.spectrummonitor.rxkfqt`, foi gerado pelo Google AI Studio.

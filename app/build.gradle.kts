@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.spectrummonitor.rxkfqt"
     minSdk = 24
     targetSdk = 37
-    versionCode = 1
-    versionName = "1.0"
+    versionCode = 2
+    versionName = "1.0.1"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -50,6 +50,10 @@ android {
       signingConfig = signingConfigs.getByName("release")
     }
     debug {
+      if (System.getenv("SPECTRUM_PREVIEW") == "true") {
+        applicationIdSuffix = ".preview"
+        versionNameSuffix = "-preview"
+      }
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("debugConfig")
