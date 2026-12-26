@@ -2,9 +2,11 @@
 
 Todas as mudanças relevantes do Spectrum Monitor serão registradas neste arquivo.
 
-O formato segue a ideia do Keep a Changelog. Como ainda não há uma release pública, as mudanças atuais ficam na seção "Não lançado".
+O formato segue a ideia do Keep a Changelog. Prévias experimentais são identificadas explicitamente.
 
 ## Não lançado
+
+## 1.0.1-preview
 
 ### Adicionado
 
@@ -19,5 +21,6 @@ O formato segue a ideia do Keep a Changelog. Como ainda não há uma release pú
 
 ### Observações
 
-- Ainda não há APK ou AAB de lançamento publicado neste repositório.
+- Primeira prévia de teste: APK de depuração isolado da edição original, checksum SHA-256 e assinatura de depuração efêmera. Não é atualização da edição existente. Exporte os dados da prévia antes de substituí-la.
+- Migração Room 3→4 preserva sessões, observações, eventos e benchmarks; teste automatizado cobre migração e reabertura. Versões 1 e 2 não têm migração verificada.
 - Os recursos que dependem dos rádios Wi-Fi e Bluetooth ainda precisam de validação completa em aparelhos reais.
